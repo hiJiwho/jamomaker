@@ -1,0 +1,12 @@
+{
+  "hosting": {
+    "site": "jamo",
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "README.md",
+      "**/.*",
+      "**/node_modules/**"
+    ]
+  }
+}
