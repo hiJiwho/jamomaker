@@ -25,5 +25,5 @@ jobs:
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JIWHOPARK }}
 
-      - name: Deploy to Firebase Hosting (site: jamo)
+      - name: "Deploy to Firebase Hosting (site: jamo)"
         run: npx --yes firebase-tools@latest deploy --only hosting:jamo --project jiwhopark --non-interactive
