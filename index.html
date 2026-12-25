@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>자모메이커 v5.2 — 시드 QR · 흑백 원고지 PDF · 한글 폰트 제작기</title>
+  <title>자모메이커 v5.3 — 시드 QR · 흑백 원고지 PDF · 한글 폰트 제작기</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
@@ -22,6 +22,7 @@
     .jamo-chip.scanned { background: #ecfdf5; border-color: #6ee7b7; color: #047857; }
     .jamo-chip.scanned.selected { background: #059669; color: #fff; }
     .draw-surface { touch-action: none; cursor: crosshair; }
+    .qr-crisp { image-rendering: pixelated; image-rendering: crisp-edges; }
     .toast-bar { transition: opacity .22s ease, transform .22s ease; }
     .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
     .scrollbar-thin::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 9999px; }
@@ -40,7 +41,7 @@
         <div class="w-8 h-8 rounded-lg bg-gray-900 text-white font-extrabold flex items-center justify-center text-sm shrink-0">자</div>
         <div class="truncate">
           <span class="font-extrabold text-sm sm:text-base tracking-tight">자모메이커</span>
-          <span class="ml-1 text-[11px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700">v5.2</span>
+          <span class="ml-1 text-[11px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700">v5.3</span>
           <span id="header-project-name" class="hidden md:inline ml-2 text-xs text-gray-500 font-medium"></span>
         </div>
       </button>
@@ -48,34 +49,41 @@
       <!-- nav pill bar removed for clean app-like flow -->
 
       <div class="flex items-center gap-1.5 shrink-0">
-        <button id="btn-open-projects" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-gray-200 bg-white hover:bg-gray-50 transition whitespace-nowrap">프로젝트</button>
+        
         <span id="badge-completion" class="hidden sm:inline-flex items-center px-2 py-1 rounded-full text-[11px] font-bold bg-gray-100 text-gray-700">0/0</span>
       </div>
     </div>
   </header>
 
   <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 sm:py-6">
-    <!-- ==================== VIEW 0: HOME (PROJECT LIST) ==================== -->
-    <section id="view-home" class="space-y-5">
-      <div class="bg-white border border-gray-200 rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 class="text-2xl font-extrabold tracking-tight">내 폰트 프로젝트</h1>
-          <p class="text-sm text-gray-500 mt-1">프로젝트는 <b>고유한 폰트 이름</b> 단위로 관리돼요. 중단해도 마지막 단계부터 그대로 이어할 수 있어요.</p>
+    <!-- ==================== VIEW 0: HOME (2-CHOICE) ==================== -->
+    <section id="view-home" class="py-6 sm:py-12">
+      <div class="max-w-3xl mx-auto space-y-6">
+        <div class="text-center space-y-2">
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">내 손글씨 폰트 만들기</h1>
+          <p class="text-sm text-gray-500">새로 시작하거나, 이전에 만든 <b>.jamo.ttf / .jamo.otf</b> 폰트를 올려서 바로 수정하세요.</p>
         </div>
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
-          <button id="btn-home-new" class="px-5 py-3 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-sm font-bold shadow-sm transition">+ 새 프로젝트 만들기</button>
-          <label class="px-4 py-3 rounded-xl border border-gray-200 hover:bg-gray-50 text-xs font-bold cursor-pointer transition">
-            폰트/JSON 가져오기
-            <input id="input-import-font-home" type="file" accept=".ttf,.otf,.json" class="hidden" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <button id="btn-home-new" class="text-left bg-white border-2 border-gray-200 hover:border-gray-900 rounded-2xl p-6 sm:p-7 shadow-sm transition space-y-3 group">
+            <div class="w-11 h-11 rounded-xl bg-gray-900 text-white font-extrabold flex items-center justify-center text-xl group-hover:scale-105 transition">+</div>
+            <div>
+              <h2 class="text-lg font-extrabold text-gray-900">새로 만들기</h2>
+              <p class="text-xs text-gray-500 mt-1 leading-relaxed">폰트 이름·반복 횟수·랜덤 시드를 정한 뒤 태블릿으로 쓰거나 흑백 A4 PDF를 뽑아 시작해요.</p>
+            </div>
+            <div class="text-xs font-bold text-gray-900 pt-1">셋업 시작하기 →</div>
+          </button>
+
+          <label class="text-left bg-white border-2 border-gray-200 hover:border-blue-600 rounded-2xl p-6 sm:p-7 shadow-sm transition space-y-3 cursor-pointer group block">
+            <div class="w-11 h-11 rounded-xl bg-blue-600 text-white font-extrabold flex items-center justify-center text-base group-hover:scale-105 transition">.jamo</div>
+            <div>
+              <h2 class="text-lg font-extrabold text-gray-900">.jamo 폰트 불러와서 수정</h2>
+              <p class="text-xs text-gray-500 mt-1 leading-relaxed">파일 이름에 <b>.jamo.</b>가 들어간 폰트(<code>이름.jamo.ttf</code> · <code>이름.jamo.otf</code>)를 올리면 시드·횟수·쓴 글자를 그대로 복원해 수정할 수 있어요.</p>
+            </div>
+            <div class="text-xs font-bold text-blue-600 pt-1">.jamo 폰트 파일 선택 →</div>
+            <input id="input-import-font-home" type="file" accept=".ttf,.otf" class="hidden" />
           </label>
         </div>
-      </div>
-
-      <div id="home-project-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-
-      <div class="bg-gray-50 border border-dashed border-gray-300 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500">
-        <span>클라우드 동기화(Google 로그인 · Google Drive 저장)는 추후 연동 예정이며, 현재는 이 기기의 로컬 저장소에 자동 저장됩니다.</span>
-        <span class="px-2 py-0.5 rounded-full bg-white border border-gray-200 font-bold text-gray-600">로컬 저장 활성</span>
       </div>
     </section>
 
@@ -99,7 +107,7 @@
           <div id="wiz-panel-1" class="space-y-4">
             <div>
               <h2 class="text-xl sm:text-2xl font-extrabold">어떤 이름으로 폰트를 만들까요?</h2>
-              <p class="text-sm text-gray-500 mt-1">이 기기 안에서 같은 이름의 프로젝트는 중복으로 만들 수 없어요.</p>
+              <p class="text-sm text-gray-500 mt-1">다운로드 시 <b>이름.jamo.ttf</b> 또는 <b>이름.jamo.otf</b>로 저장돼요.</p>
             </div>
             <label class="block pt-2">
               <span class="text-xs font-bold text-gray-700">폰트 이름</span>
@@ -157,7 +165,7 @@
               <button id="btn-random-seed" class="px-4 py-2.5 rounded-xl bg-gray-900 text-white text-xs font-bold hover:bg-gray-800 whitespace-nowrap transition">새 시드 뽑기</button>
             </div>
             <div class="flex flex-col sm:flex-row items-center gap-4 bg-gray-50 border border-gray-200 rounded-xl p-4">
-              <canvas id="setup-cover-qr" width="116" height="116" class="border border-gray-200 rounded-lg bg-white shrink-0"></canvas>
+              <canvas id="setup-cover-qr" width="220" height="220" class="qr-crisp border border-gray-200 rounded-xl bg-white shrink-0 w-[200px] h-[200px] sm:w-[220px] sm:h-[220px]"></canvas>
               <div class="w-full min-w-0 space-y-2 text-[11px]">
                 <div><span class="font-bold text-gray-500">표지 QR URL</span><div id="setup-cover-url" class="font-mono bg-white border border-gray-200 rounded-lg p-1.5 break-all text-gray-700 mt-0.5"></div></div>
                 <div><span class="font-bold text-gray-500">연습지 QR 예시 (8바이트 압축)</span><div id="setup-page-token" class="font-mono bg-white border border-gray-200 rounded-lg p-1.5 break-all text-gray-900 font-bold mt-0.5"></div></div>
@@ -191,8 +199,8 @@
             <div class="border-t border-gray-100 pt-3 flex flex-wrap gap-2 text-xs">
               <button id="btn-apply-preset" class="px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 font-semibold">기본 손글씨 프리셋 채우기</button>
               <label class="px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 font-semibold cursor-pointer">
-                기존 폰트/JSON 불러오기
-                <input id="input-import-font-top" type="file" accept=".ttf,.otf,.json" class="hidden" />
+                기존 .jamo 폰트 불러오기
+                <input id="input-import-font-top" type="file" accept=".ttf,.otf" class="hidden" />
               </label>
             </div>
           </div>
@@ -206,71 +214,43 @@
       </div>
     </section>
 
-    <!-- ==================== VIEW 2: TABLET PAD ==================== -->
+    <!-- ==================== VIEW 2: TABLET PAD (CLEAN SEED ONLY) ==================== -->
     <section id="view-pad" class="hidden space-y-4">
-      <div class="bg-white border border-gray-200 rounded-2xl p-3.5 shadow-sm space-y-2.5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <button id="btn-pad-mode-seed" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-900 text-white border border-gray-900">시드 글자 쓰기</button>
-          <button id="btn-pad-mode-jamo" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-gray-200 hover:bg-gray-50">자모 직접 선택</button>
-          <span id="pad-seed-badge" class="text-[11px] font-mono text-gray-500 ml-1"></span>
-        </div>
-        <div id="pad-seed-controls" class="flex items-center gap-2 text-xs">
-          <button id="btn-seed-prev" class="px-2.5 py-1 rounded-lg border border-gray-200 font-bold hover:bg-gray-50">← 이전</button>
-          <span id="pad-seed-progress" class="font-bold text-blue-700">1 / 265</span>
-          <button id="btn-seed-next" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white font-bold hover:bg-blue-700">다음 글자 →</button>
-          <button id="btn-pad-to-export" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold hover:bg-emerald-700 ml-1">폰트 생성 →</button>
-        </div>
-        </div>
-        <div id="pad-seed-strip-wrap" class="space-y-1.5">
+      <div class="max-w-2xl mx-auto space-y-4">
+        <!-- Top Seed Progress & Navigation -->
+        <div class="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span id="pad-seed-badge" class="text-xs font-extrabold text-gray-800">시드 #84921</span>
+              <span id="pad-seed-progress" class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">1 / 317</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-seed-prev" class="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-bold hover:bg-gray-50">← 이전 글자</button>
+              <button id="btn-seed-next" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold hover:bg-blue-700">다음 글자 →</button>
+              <button id="btn-pad-to-export" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 ml-1">폰트 생성 →</button>
+            </div>
+          </div>
           <div class="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
             <div id="pad-seed-bar" class="h-full bg-blue-600 transition-all duration-200" style="width:0%"></div>
           </div>
           <div id="pad-seed-strip" class="flex items-center gap-1 overflow-x-auto scrollbar-thin pb-0.5"></div>
         </div>
-      </div>
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <!-- Left: Character Selector -->
-        <div class="lg:col-span-5 bg-white border border-gray-200 rounded-2xl p-4 shadow-sm space-y-3">
-          <div class="flex flex-wrap gap-1.5" id="pad-cat-tabs">
-            <button data-cat="cho_left" class="cat-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border bg-gray-900 text-white border-gray-900">좌초 19</button>
-            <button data-cat="cho_top" class="cat-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border border-gray-200 hover:bg-gray-50">상초 19</button>
-            <button data-cat="cho_jong" class="cat-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border border-gray-200 hover:bg-gray-50">받침 27</button>
-            <button data-cat="jung_open" class="cat-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border border-gray-200 hover:bg-gray-50">모음X 21</button>
-            <button data-cat="jung_closed" class="cat-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border border-gray-200 hover:bg-gray-50">모음O 21</button>
-            <button data-cat="compat" class="cat-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border border-gray-200 hover:bg-gray-50">단독 51</button>
-            <button data-cat="en" class="cat-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border border-gray-200 hover:bg-gray-50">영문 52</button>
-            <button data-cat="sp" class="cat-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border border-gray-200 hover:bg-gray-50">기호 54</button>
-          </div>
-          <div id="pad-glyph-grid" class="grid grid-cols-7 sm:grid-cols-9 lg:grid-cols-7 gap-1.5 max-h-[380px] overflow-y-auto scrollbar-thin pr-1"></div>
-          <div class="text-[11px] text-gray-500 flex items-center gap-3 pt-1 border-t border-gray-100">
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-blue-100 border border-blue-300"></span>패드 입력</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-100 border border-emerald-300"></span>QR 스캔</span>
-            <span class="ml-auto" id="pad-cat-progress">0 / 19</span>
-          </div>
-        </div>
 
-        <!-- Right: Drawing Pad -->
-        <div class="lg:col-span-7 bg-white border border-gray-200 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col gap-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <div class="flex items-center gap-2">
-                <span id="pad-current-label" class="text-2xl font-extrabold">ㄱ</span>
-                <span id="pad-current-role" class="text-xs font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">좌측 초성</span>
-              </div>
-              <p id="pad-current-hint" class="text-xs text-gray-500 mt-0.5">가·거·기처럼 세로 모음 왼쪽에 오는 초성을 그려주세요.</p>
+        <!-- Clean Drawing Surface -->
+        <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm flex flex-col items-center gap-4">
+          <div class="w-full flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span id="pad-current-label" class="text-3xl font-extrabold text-gray-900">가</span>
+              <span id="pad-current-role" class="text-xs font-bold px-2.5 py-1 rounded-full bg-gray-100 text-gray-700">시드 음절</span>
             </div>
-            <div class="flex items-center gap-1.5">
-              <button id="btn-pad-prev" class="px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs font-bold hover:bg-gray-50">이전</button>
-              <button id="btn-pad-next" class="px-2.5 py-1.5 rounded-lg bg-gray-900 text-white text-xs font-bold hover:bg-gray-800">다음 글자</button>
-            </div>
+            <span class="text-[11px] text-gray-400">←/→ 이동 · Ctrl+Z 취소</span>
           </div>
 
-          <div class="relative mx-auto w-full max-w-[400px] aspect-square">
-            <canvas id="draw-canvas" width="500" height="500" class="draw-surface w-full h-full rounded-2xl border-2 border-gray-200 bg-white"></canvas>
+          <div class="relative w-full max-w-[420px] aspect-square">
+            <canvas id="draw-canvas" width="520" height="520" class="draw-surface w-full h-full rounded-2xl border-2 border-gray-200 bg-white"></canvas>
           </div>
 
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div class="w-full flex flex-wrap items-center justify-between gap-2 pt-1">
             <div class="flex items-center gap-1.5">
               <button id="btn-pad-undo" class="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-bold hover:bg-gray-50">실행 취소</button>
               <button id="btn-pad-clear" class="px-3 py-1.5 rounded-lg border border-red-200 text-red-600 text-xs font-bold hover:bg-red-50">지우기</button>
@@ -280,11 +260,6 @@
               굵기 <input id="range-stroke" type="range" min="18" max="60" value="32" class="w-24 accent-blue-600" />
               <span id="val-stroke" class="w-7 text-right font-mono">32</span>
             </label>
-          </div>
-
-          <div class="bg-gray-50 border border-gray-200 rounded-xl p-3 flex items-center justify-between gap-2">
-            <div class="text-xs text-gray-600">이 자모 실시간 조합 확인:</div>
-            <div id="pad-live-samples" class="text-lg font-bold tracking-widest text-gray-800">가 · 강 · 거 · 걸</div>
           </div>
         </div>
       </div>
@@ -427,10 +402,10 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
               <input id="range-jong" type="range" min="0" max="18" value="4" class="w-full mt-1 accent-blue-600" />
             </label>
             <label class="flex items-center gap-2 font-semibold text-gray-700">
-              <input id="chk-format-ttf" type="radio" name="fontfmt" value="ttf" checked class="accent-blue-600" /> TTF (권장 · JAMO 프로젝트 내장)
+              <input id="chk-format-ttf" type="radio" name="fontfmt" value="ttf" checked class="accent-blue-600" /> TTF (권장 · .jamo.ttf 내장)
             </label>
             <label class="flex items-center gap-2 font-semibold text-gray-700">
-              <input id="chk-format-otf" type="radio" name="fontfmt" value="otf" class="accent-blue-600" /> OTF (OpenType CFF)
+              <input id="chk-format-otf" type="radio" name="fontfmt" value="otf" class="accent-blue-600" /> OTF (.jamo.otf 내장)
             </label>
             <label class="flex items-center gap-2 font-semibold text-gray-700">
               <input id="chk-subset-ksx" type="checkbox" checked class="accent-blue-600" /> KS X 1001 2,350자 고속 빌드 (해제 시 11,172자)
@@ -439,32 +414,16 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
           <button id="btn-build-font" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm transition">폰트 빌드 및 다운로드</button>
           <p id="build-status" class="text-[11px] text-gray-500 text-center min-h-[18px]"></p>
           <div class="border-t border-gray-100 pt-3 flex gap-2">
-            <button id="btn-export-json" class="flex-1 py-2 rounded-lg border border-gray-200 text-xs font-bold hover:bg-gray-50">프로젝트 JSON 백업</button>
+            
             <label class="flex-1 py-2 rounded-lg border border-gray-200 text-xs font-bold hover:bg-gray-50 text-center cursor-pointer">
-              폰트/JSON 불러오기
-              <input id="input-import-font" type="file" accept=".ttf,.otf,.json" class="hidden" />
+              .jamo 폰트 불러오기
+              <input id="input-import-font" type="file" accept=".ttf,.otf" class="hidden" />
             </label>
           </div>
         </div>
       </div>
     </section>
   </main>
-
-  <!-- Project Manager Modal -->
-  <div id="modal-projects" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-gray-200 shadow-2xl max-w-lg w-full p-5 space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold">저장된 프로젝트</h3>
-        <button id="btn-close-projects" class="w-8 h-8 rounded-lg hover:bg-gray-100 font-bold">✕</button>
-      </div>
-      <div class="flex gap-2">
-        <button id="btn-proj-new" class="px-3 py-2 rounded-xl bg-gray-900 text-white text-xs font-bold">+ 새 프로젝트</button>
-        <button id="btn-proj-save" class="px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold">현재 상태 저장</button>
-        <button id="btn-proj-export-json" class="px-3 py-2 rounded-xl border border-gray-200 text-xs font-bold hover:bg-gray-50 ml-auto">JSON 저장</button>
-      </div>
-      <div id="project-list" class="space-y-2 max-h-72 overflow-y-auto scrollbar-thin"></div>
-    </div>
-  </div>
 
   <!-- Hidden Print Container -->
   <div id="print-area" class="hidden"></div>
@@ -819,7 +778,8 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       padCat: 'cho_left',
       selectedChar: 'ㄱ',
       autoUpscale: true,
-      strokes: {},            // key -> array of strokes [[[x,y],...]]
+      strokes: {},            // composed jamo strokes
+      seedStrokes: {},        // raw strokes per seed glyph (lossless .jamo archive)
       scannedCanvases: {},    // key -> offscreen canvas (primary)
       scannedSamples: {},     // key -> array of dataURLs / canvases
       settings: {
@@ -872,6 +832,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
         enReps: state.enReps,
         spReps: state.spReps,
         strokes: state.strokes,
+        seedStrokes: state.seedStrokes,
         settings: state.settings,
         wizardStep: state.wizardStep || 1,
         lastWorkMode: state.lastWorkMode || 'setup',
@@ -908,6 +869,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       state.enReps = proj.enReps || 1;
       state.spReps = proj.spReps || 1;
       state.strokes = proj.strokes || {};
+      state.seedStrokes = proj.seedStrokes || {};
       state.settings = Object.assign({ strokeWidth: 32, exportScale: 108, tracking: 4, jongGap: 4 }, proj.settings || {});
       state.wizardStep = proj.wizardStep || 1;
       state.lastWorkMode = proj.lastWorkMode || 'setup';
@@ -933,19 +895,13 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
           state.koReps = decoded.koReps || 1;
           state.enReps = decoded.enReps || 1;
           state.spReps = decoded.spReps || 1;
-          persistCurrentProject(true);
-          showToast(`QR 복원 완료: ${state.fontName} (시드 ${state.seed})`);
+          state.pdfPages = buildPdfPlan();
+          state.mode = 'scan';
+          showToast(`QR 복원 완료! "${state.fontName}" 사진을 바로 올려주세요.`);
           return;
         }
       }
-      // 2) Otherwise restore last active project
-      try {
-        const list = loadProjectsList();
-        const activeId = localStorage.getItem(STORE_ACTIVE_KEY);
-        const found = list.find(p => p.id === activeId) || list[0];
-        if (found) loadProjectIntoState(found);
-        state.mode = 'home';
-      } catch (e) {}
+      state.mode = 'home';
     }
 
     // =========================================================================
@@ -995,20 +951,26 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       return pages;
     }
 
-    function drawQrToCanvas(canvas, text, sizePx, quietZone = 2) {
+    function drawQrToCanvas(canvas, text, sizePx, quietZone = 4) {
       const qr = qrcode(0, 'M');
       qr.addData(text);
       qr.make();
       const count = qr.getModuleCount();
+      const total = count + quietZone * 2;
+      const cell = Math.max(2, Math.floor(sizePx / total));
+      const drawSize = cell * total;
+      const offset = Math.floor((sizePx - drawSize) / 2);
+      canvas.width = sizePx;
+      canvas.height = sizePx;
       const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, sizePx, sizePx);
-      const scale = sizePx / (count + quietZone * 2);
       ctx.fillStyle = '#000000';
       for (let r = 0; r < count; r++) {
         for (let c = 0; c < count; c++) {
           if (qr.isDark(r, c)) {
-            ctx.fillRect(Math.floor((c + quietZone) * scale), Math.floor((r + quietZone) * scale), Math.ceil(scale), Math.ceil(scale));
+            ctx.fillRect(offset + (c + quietZone) * cell, offset + (r + quietZone) * cell, cell, cell);
           }
         }
       }
@@ -1049,7 +1011,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
         const qrSize = 210;
         const qrCanvas = document.createElement('canvas');
         qrCanvas.width = qrSize; qrCanvas.height = qrSize;
-        drawQrToCanvas(qrCanvas, pageSpec.token, qrSize, 2);
+        drawQrToCanvas(qrCanvas, pageSpec.token, qrSize, 4);
         ctx.drawImage(qrCanvas, W - 74 - qrSize, 74);
         ctx.strokeStyle = '#000000'; ctx.lineWidth = 2;
         ctx.strokeRect(W - 74 - qrSize - 5, 69, qrSize + 10, qrSize + 10);
@@ -1114,7 +1076,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       const qrX = 96, qrY = 38;
       const qrCanvas = document.createElement('canvas');
       qrCanvas.width = qrSize; qrCanvas.height = qrSize;
-      drawQrToCanvas(qrCanvas, pageSpec.token, qrSize, 2);
+      drawQrToCanvas(qrCanvas, pageSpec.token, qrSize, 4);
       ctx.drawImage(qrCanvas, qrX, qrY);
 
       // Header text right of QR
@@ -1228,7 +1190,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       // Footer
       ctx.fillStyle = '#777777';
       ctx.font = '500 13px "Inter", "Noto Sans KR", sans-serif';
-      ctx.fillText(`자모메이커 v5.2  ·  ${pageSpec.section} ${pageSpec.page}/${pageSpec.totalPages}`, gLeft, H - 40);
+      ctx.fillText(`자모메이커 v5.3  ·  ${pageSpec.section} ${pageSpec.page}/${pageSpec.totalPages}`, gLeft, H - 40);
     }
 
     // =========================================================================
@@ -1291,29 +1253,44 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
     }
 
     function detectQrWithAutoRotation(imgCanvas) {
-      // Scale down slightly for fast jsQR detection
-      const maxDim = 1100;
+      // Multi-scale + contrast-boosted jsQR across 0/90/180/270 deg
+      const scales = [1100, 1600, 750];
       for (const deg of [0, 90, 180, 270]) {
         const rot = rotateCanvas(imgCanvas, deg);
-        const s = Math.min(1, maxDim / Math.max(rot.width, rot.height));
-        const tc = document.createElement('canvas');
-        tc.width = Math.round(rot.width * s); tc.height = Math.round(rot.height * s);
-        const tctx = tc.getContext('2d');
-        tctx.drawImage(rot, 0, 0, tc.width, tc.height);
-        const imgData = tctx.getImageData(0, 0, tc.width, tc.height);
-        const code = window.jsQR ? jsQR(imgData.data, tc.width, tc.height, { inversionAttempts: 'attemptBoth' }) : null;
-        if (code && code.data && code.data.startsWith('JM:')) {
-          const decoded = decodeToken(code.data);
-          if (decoded && decoded.kind === 'page') {
-            // Check where QR center landed; rotate again if QR is NOT in top-left quadrant!
-            const cx = (code.location.topLeftCorner.x + code.location.bottomRightCorner.x) / 2 / tc.width;
-            const cy = (code.location.topLeftCorner.y + code.location.bottomRightCorner.y) / 2 / tc.height;
-            let extra = 0;
-            if (cx > 0.5 && cy < 0.5) extra = 270;
-            else if (cx > 0.5 && cy > 0.5) extra = 180;
-            else if (cx < 0.5 && cy > 0.5) extra = 90;
-            const finalDeg = (deg + extra) % 360;
-            return { decoded, token: code.data, rotDeg: finalDeg, canvas: rotateCanvas(imgCanvas, finalDeg) };
+        for (const maxDim of scales) {
+          const s = Math.min(1, maxDim / Math.max(rot.width, rot.height));
+          const tc = document.createElement('canvas');
+          tc.width = Math.round(rot.width * s); tc.height = Math.round(rot.height * s);
+          const tctx = tc.getContext('2d');
+          tctx.drawImage(rot, 0, 0, tc.width, tc.height);
+          const imgData = tctx.getImageData(0, 0, tc.width, tc.height);
+          let code = window.jsQR ? jsQR(imgData.data, tc.width, tc.height, { inversionAttempts: 'attemptBoth' }) : null;
+          if (!code && window.jsQR) {
+            // High-contrast binarized fallback for dim/shadowed smartphone photos
+            const d = imgData.data;
+            let lumSum = 0;
+            for (let i = 0; i < d.length; i += 16) lumSum += 0.299 * d[i] + 0.587 * d[i+1] + 0.114 * d[i+2];
+            const mean = lumSum / (d.length / 16);
+            const thr = Math.max(85, Math.min(185, mean * 0.82));
+            const bin = new Uint8ClampedArray(d.length);
+            for (let i = 0; i < d.length; i += 4) {
+              const v = (0.299 * d[i] + 0.587 * d[i+1] + 0.114 * d[i+2]) < thr ? 0 : 255;
+              bin[i] = bin[i+1] = bin[i+2] = v; bin[i+3] = 255;
+            }
+            code = jsQR(bin, tc.width, tc.height, { inversionAttempts: 'dontInvert' });
+          }
+          if (code && code.data && code.data.startsWith('JM:')) {
+            const decoded = decodeToken(code.data);
+            if (decoded && decoded.kind === 'page') {
+              const cx = (code.location.topLeftCorner.x + code.location.bottomRightCorner.x) / 2 / tc.width;
+              const cy = (code.location.topLeftCorner.y + code.location.bottomRightCorner.y) / 2 / tc.height;
+              let extra = 0;
+              if (cx > 0.5 && cy < 0.5) extra = 270;
+              else if (cx > 0.5 && cy > 0.5) extra = 180;
+              else if (cx < 0.5 && cy > 0.5) extra = 90;
+              const finalDeg = (deg + extra) % 360;
+              return { decoded, token: code.data, rotDeg: finalDeg, canvas: rotateCanvas(imgCanvas, finalDeg) };
+            }
           }
         }
       }
@@ -1321,34 +1298,108 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
     }
 
     function detectMarkersForV5(canvas) {
-      // Find darkest centroid inside each of the 4 corner regions (paper-normalized)
+      // Bright-paper-first concentric bullseye 4-corner marker detector
       const w = canvas.width, h = canvas.height;
       const ctx = canvas.getContext('2d');
       const d = ctx.getImageData(0, 0, w, h).data;
-      const mIdealX = 48 / 992, mIdealY = 48 / 1403;
-      const regions = [
-        { x0: 0, x1: w * 0.22, y0: 0, y1: h * 0.18, fx: w * mIdealX, fy: h * mIdealY },
-        { x0: w * 0.78, x1: w, y0: 0, y1: h * 0.18, fx: w * (1 - mIdealX), fy: h * mIdealY },
-        { x0: 0, x1: w * 0.22, y0: h * 0.82, y1: h, fx: w * mIdealX, fy: h * (1 - mIdealY) },
-        { x0: w * 0.78, x1: w, y0: h * 0.82, y1: h, fx: w * (1 - mIdealX), fy: h * (1 - mIdealY) }
-      ];
-      return regions.map(r => {
-        let sx = 0, sy = 0, cnt = 0;
-        const step = 2;
-        for (let y = Math.floor(r.y0); y < Math.floor(r.y1); y += step) {
-          for (let x = Math.floor(r.x0); x < Math.floor(r.x1); x += step) {
-            const idx = (y * w + x) * 4;
-            const lum = 0.299 * d[idx] + 0.587 * d[idx+1] + 0.114 * d[idx+2];
-            if (lum < 85) { sx += x; sy += y; cnt++; }
+      const lumAt = (x, y) => {
+        const i = (Math.max(0, Math.min(h - 1, y)) * w + Math.max(0, Math.min(w - 1, x))) * 4;
+        return 0.299 * d[i] + 0.587 * d[i+1] + 0.114 * d[i+2];
+      };
+
+      // 1) Estimate paper bounding box (ignore dark desk edges!)
+      let pMinX = w, pMaxX = 0, pMinY = h, pMaxY = 0, paperCnt = 0;
+      const pStep = Math.max(4, Math.floor(Math.min(w, h) / 140));
+      for (let y = 0; y < h; y += pStep) {
+        for (let x = 0; x < w; x += pStep) {
+          if (lumAt(x, y) > 145) {
+            if (x < pMinX) pMinX = x; if (x > pMaxX) pMaxX = x;
+            if (y < pMinY) pMinY = y; if (y > pMaxY) pMaxY = y;
+            paperCnt++;
           }
         }
-        return cnt > 25 ? { x: sx / cnt, y: sy / cnt } : { x: r.fx, y: r.fy };
+      }
+      if (paperCnt < 40 || (pMaxX - pMinX) < w * 0.35 || (pMaxY - pMinY) < h * 0.35) {
+        pMinX = 0; pMaxX = w - 1; pMinY = 0; pMaxY = h - 1;
+      }
+      const pw = pMaxX - pMinX, ph = pMaxY - pMinY;
+      const mIdealX = 48 / 992, mIdealY = 48 / 1403;
+      const expR = Math.max(6, Math.round((22 / 992) * pw));
+
+      const cornerSpecs = [
+        { ix: pMinX + pw * mIdealX, iy: pMinY + ph * mIdealY },
+        { ix: pMaxX - pw * mIdealX, iy: pMinY + ph * mIdealY },
+        { ix: pMinX + pw * mIdealX, iy: pMaxY - ph * mIdealY },
+        { ix: pMaxX - pw * mIdealX, iy: pMaxY - ph * mIdealY }
+      ];
+
+      // 2) Score concentric bullseye pattern (dark center, bright mid-ring, dark outer-ring, bright surround)
+      const rad = Math.max(24, Math.round(Math.min(pw, ph) * 0.11));
+      const rIn = Math.max(2, Math.round(expR * 0.45));
+      const rOut = Math.max(4, Math.round(expR * 0.82));
+      const rSur = Math.max(6, Math.round(expR * 1.25));
+
+      return cornerSpecs.map(sp => {
+        const x0 = Math.max(rSur, Math.floor(sp.ix - rad));
+        const x1 = Math.min(w - 1 - rSur, Math.ceil(sp.ix + rad));
+        const y0 = Math.max(rSur, Math.floor(sp.iy - rad));
+        const y1 = Math.min(h - 1 - rSur, Math.ceil(sp.iy + rad));
+        let bestX = sp.ix, bestY = sp.iy, bestScore = 35;
+        const step = Math.max(2, Math.floor(expR / 6));
+        for (let y = y0; y <= y1; y += step) {
+          for (let x = x0; x <= x1; x += step) {
+            const cLum = lumAt(x, y);
+            if (cLum > 125) continue;
+            const ringMid = (lumAt(x + rIn, y) + lumAt(x - rIn, y) + lumAt(x, y + rIn) + lumAt(x, y - rIn)) / 4;
+            const ringOut = (lumAt(x + rOut, y) + lumAt(x - rOut, y) + lumAt(x, y + rOut) + lumAt(x, y - rOut)) / 4;
+            const sur = (lumAt(x + rSur, y) + lumAt(x - rSur, y) + lumAt(x, y + rSur) + lumAt(x, y - rSur)) / 4;
+            const score = (ringMid - cLum) * 1.1 + (sur - ringOut) * 1.0 - Math.hypot(x - sp.ix, y - sp.iy) * 0.12;
+            if (score > bestScore) { bestScore = score; bestX = x; bestY = y; }
+          }
+        }
+        return { x: bestX, y: bestY };
       });
+    }
+
+    function cropAndNormalizeMaskTo64(mask, mw, mh, rx0, ry0, rx1, ry1) {
+      const x0 = Math.max(0, Math.floor(rx0)), y0 = Math.max(0, Math.floor(ry0));
+      const x1 = Math.min(mw, Math.ceil(rx1)), y1 = Math.min(mh, Math.ceil(ry1));
+      let minX = x1, maxX = x0, minY = y1, maxY = y0, cnt = 0;
+      for (let y = y0; y < y1; y++) {
+        for (let x = x0; x < x1; x++) {
+          if (mask[y * mw + x]) {
+            if (x < minX) minX = x; if (x > maxX) maxX = x;
+            if (y < minY) minY = y; if (y > maxY) maxY = y;
+            cnt++;
+          }
+        }
+      }
+      if (cnt < 10) return null;
+      const bw = Math.max(1, maxX - minX + 1), bh = Math.max(1, maxY - minY + 1);
+      const out = document.createElement('canvas'); out.width = 64; out.height = 64;
+      const ctx = out.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 64, 64);
+      const pad = 6, avail = 64 - pad * 2;
+      const scale = Math.min(avail / bw, avail / bh);
+      const dw = bw * scale, dh = bh * scale;
+      const ox = (64 - dw) / 2, oy = (64 - dh) / 2;
+      ctx.fillStyle = '#000000';
+      for (let y = minY; y <= maxY; y++) {
+        for (let x = minX; x <= maxX; x++) {
+          if (mask[y * mw + x]) {
+            ctx.fillRect(Math.floor(ox + (x - minX) * scale), Math.floor(oy + (y - minY) * scale), Math.ceil(scale), Math.ceil(scale));
+          }
+        }
+      }
+      return { canvas: out, count: cnt };
     }
 
     function extractPageGlyphs(scanItem) {
       const src = scanItem.canvas;
-      const inkThresh = Number(document.getElementById('range-ink-thresh').value) || 165;
+      const sliderVal = Number(document.getElementById('range-ink-thresh').value) || 165;
+      // Convert slider (110..210) into local adaptive contrast bias (12..48)
+      const localBias = Math.max(10, Math.min(54, Math.round(230 - sliderVal) * 0.45));
+
       const pageSpec = state.pdfPages.find(p => p.page === scanItem.page && p.section === scanItem.section)
                     || state.pdfPages.find(p => p.section === scanItem.section && p.items);
       if (!pageSpec || !pageSpec.items) { scanItem.extracted = []; return; }
@@ -1358,7 +1409,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       const mOff = 48;
       const srcPts = scanItem.corners.map(c => [c.x, c.y]);
       const dstPts = [[mOff, mOff], [dstW - mOff, mOff], [mOff, dstH - mOff], [dstW - mOff, dstH - mOff]];
-      const H = solveHomography(dstPts, srcPts); // inverse map: dst -> src
+      const H = solveHomography(dstPts, srcPts);
       const sctx = src.getContext('2d');
       const sData = sctx.getImageData(0, 0, src.width, src.height).data;
       const warped = document.createElement('canvas');
@@ -1379,7 +1430,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       }
       wctx.putImageData(wImg, 0, 0);
 
-      // Crop each cell with gray-dropout threshold!
+      // Extract each cell with 2D Integral-Image Local Adaptive Thresholding + 3x3 Despeckling!
       const gLeft = 72, gRight = dstW - 72, gTop = 178, gBottom = dstH - 86;
       const { cols, rows, items } = pageSpec;
       const cw = (gRight - gLeft) / cols, ch = (gBottom - gTop) / rows;
@@ -1389,46 +1440,94 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
         const glyph = items[i];
         if (!glyph) continue;
         const r = Math.floor(i / cols), c = i % cols;
-        // Trim cell margins to skip outer border timing ticks & mini top-left label
-        const x0 = Math.round(gLeft + c * cw + cw * 0.14);
-        const y0 = Math.round(gTop + r * ch + ch * 0.20);
-        const bw = Math.round(cw * 0.72), bh = Math.round(ch * 0.70);
+        const x0 = Math.round(gLeft + c * cw + cw * 0.11);
+        const y0 = Math.round(gTop + r * ch + ch * 0.19);
+        const bw = Math.round(cw * 0.78), bh = Math.round(ch * 0.72);
         const cellData = wctx.getImageData(x0, y0, bw, bh).data;
 
-        const outC = document.createElement('canvas');
-        outC.width = 64; outC.height = 64;
-        const octx = outC.getContext('2d');
-        octx.fillStyle = '#ffffff'; octx.fillRect(0, 0, 64, 64);
-        const outImg = octx.createImageData(64, 64);
-        let darkCnt = 0;
-        for (let py = 0; py < 64; py++) {
-          for (let px = 0; px < 64; px++) {
-            const sx = Math.floor((px / 64) * bw), sy = Math.floor((py / 64) * bh);
-            const si = (sy * bw + sx) * 4;
+        // Build grayscale + 2D integral image for shadow-immune local background estimation
+        const gray = new Float32Array(bw * bh);
+        const integ = new Float64Array((bw + 1) * (bh + 1));
+        for (let py = 0; py < bh; py++) {
+          let rowSum = 0;
+          for (let px = 0; px < bw; px++) {
+            const si = (py * bw + px) * 4;
             const lum = 0.299 * cellData[si] + 0.587 * cellData[si+1] + 0.114 * cellData[si+2];
-            const di = (py * 64 + px) * 4;
-            if (lum < inkThresh) {
-              outImg.data[di] = outImg.data[di+1] = outImg.data[di+2] = 0;
-              outImg.data[di+3] = 255;
-              darkCnt++;
-            } else {
-              outImg.data[di] = outImg.data[di+1] = outImg.data[di+2] = 255;
-              outImg.data[di+3] = 255;
+            gray[py * bw + px] = lum;
+            rowSum += lum;
+            integ[(py + 1) * (bw + 1) + (px + 1)] = integ[py * (bw + 1) + (px + 1)] + rowSum;
+          }
+        }
+
+        const win = 9; // 19x19 local neighborhood
+        const rawMask = new Uint8Array(bw * bh);
+        for (let py = 0; py < bh; py++) {
+          const wy0 = Math.max(0, py - win), wy1 = Math.min(bh - 1, py + win);
+          for (let px = 0; px < bw; px++) {
+            const wx0 = Math.max(0, px - win), wx1 = Math.min(bw - 1, px + win);
+            const area = (wx1 - wx0 + 1) * (wy1 - wy0 + 1);
+            const sum = integ[(wy1 + 1) * (bw + 1) + (wx1 + 1)]
+                      - integ[wy0 * (bw + 1) + (wx1 + 1)]
+                      - integ[(wy1 + 1) * (bw + 1) + wx0]
+                      + integ[wy0 * (bw + 1) + wx0];
+            const localMean = sum / area;
+            const lum = gray[py * bw + px];
+            // Must be darker than local background AND darker than light-gray printed guides (#dcdcdc ≈ 220)
+            if (lum < Math.min(sliderVal + 18, localMean - localBias) && lum < 195) {
+              rawMask[py * bw + px] = 1;
             }
           }
         }
-        octx.putImageData(outImg, 0, 0);
-        if (darkCnt > 12) {
-          extracted.push({ glyph, canvas: outC, darkCnt });
+
+        // 3x3 despeckle (remove isolated 1-2px sensor noise)
+        const mask = new Uint8Array(bw * bh);
+        for (let py = 1; py < bh - 1; py++) {
+          for (let px = 1; px < bw - 1; px++) {
+            const idx = py * bw + px;
+            if (!rawMask[idx]) continue;
+            let nb = 0;
+            for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) nb += rawMask[(py + dy) * bw + (px + dx)];
+            if (nb >= 3) mask[idx] = 1;
+          }
+        }
+
+        const whole = cropAndNormalizeMaskTo64(mask, bw, bh, 0, 0, bw, bh);
+        if (whole) {
+          extracted.push({ glyph, canvas: whole.canvas, darkCnt: whole.count });
           if (!state.scannedSamples[glyph]) state.scannedSamples[glyph] = [];
-          state.scannedSamples[glyph].push(outC);
-          if (!state.scannedCanvases[glyph]) state.scannedCanvases[glyph] = outC;
+          state.scannedSamples[glyph].push(whole.canvas);
+          if (!state.scannedCanvases[glyph]) state.scannedCanvases[glyph] = whole.canvas;
+
+          // If Korean syllable, also auto-split by elementary-school variable box into cho/jung/jong!
+          const info = splitHangulSyllable(glyph);
+          if (info) {
+            const reg = (key, rx0, ry0, rx1, ry1) => {
+              const part = cropAndNormalizeMaskTo64(mask, bw, bh, rx0, ry0, rx1, ry1);
+              if (part && !state.scannedCanvases[key]) state.scannedCanvases[key] = part.canvas;
+            };
+            const choKey = info.isVert ? info.cho : (info.cho + '__top');
+            const jungKey = info.hasJong ? (info.jung + '__vjong') : info.jung;
+            if (info.layout === 'LR2') {
+              reg(choKey, 0, 0, bw * 0.50, bh);
+              reg(jungKey, bw * 0.50, 0, bw, bh);
+            } else if (info.layout === 'TB2') {
+              reg(choKey, 0, 0, bw, bh * 0.50);
+              reg(jungKey, 0, bh * 0.50, bw, bh);
+            } else if (info.layout === 'LRT3') {
+              reg(choKey, 0, 0, bw * 0.50, bh * 0.56);
+              reg(jungKey, bw * 0.50, 0, bw, bh * 0.56);
+              reg(info.jong + '__jong', 0, bh * 0.56, bw, bh);
+            } else {
+              reg(choKey, 0, 0, bw, bh * 0.34);
+              reg(jungKey, 0, bh * 0.34, bw, bh * 0.65);
+              reg(info.jong + '__jong', 0, bh * 0.65, bw, bh);
+            }
+          }
         }
       }
       scanItem.extracted = extracted;
       scanItem.warped = warped;
       updateCompletionBadge();
-      renderPadGrid();
     }
 
     function renderScanQueue() {
@@ -1625,55 +1724,53 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
     }
 
     function updateCompletionBadge() {
-      const done = new Set();
-      Object.keys(state.strokes).forEach(k => { if (state.strokes[k] && state.strokes[k].length > 0) done.add(k); });
-      Object.keys(state.scannedCanvases).forEach(k => done.add(k));
-      document.getElementById('badge-completion').textContent = `${done.size} / 264`;
+      const q = getPadSeedQueue();
+      const done = q.filter(c => (state.seedStrokes[c] && state.seedStrokes[c].length > 0) || state.scannedCanvases[c]).length;
+      document.getElementById('badge-completion').textContent = `${done} / ${q.length}`;
     }
 
-    function renderPadGrid() {
-      const list = getCatList(state.padCat);
-      const grid = document.getElementById('pad-glyph-grid');
-      grid.innerHTML = '';
-      let filled = 0;
-      list.forEach(ch => {
-        const key = getPadKey(state.padCat, ch);
-        const isF = hasStrokeKey(key);
-        const isS = !!state.scannedCanvases[ch] || !!state.scannedCanvases[key];
-        if (isF || isS) filled++;
-        const btn = document.createElement('button');
-        btn.className = `jamo-chip h-10 rounded-lg border border-gray-200 text-sm font-bold transition flex items-center justify-center ${isF ? 'filled' : (isS ? 'scanned' : 'bg-white hover:bg-gray-50')} ${state.selectedChar === ch ? 'selected' : ''}`;
-        btn.textContent = ch;
-        btn.addEventListener('click', () => {
-          state.selectedChar = ch;
-          renderPadGrid();
-          renderDrawCanvas();
-        });
-        grid.appendChild(btn);
-      });
-      document.getElementById('pad-cat-progress').textContent = `${filled} / ${list.length}`;
-      const roleLabels = {
-        cho_left: ['좌측 초성', '가·거·기처럼 세로 모음 왼쪽에 오는 초성을 그려주세요.'],
-        cho_top: ['상단 초성', '고·구·과처럼 가로·복합 모음 위에 오는 초성을 그려주세요.'],
-        cho_jong: ['받침 (종성)', '강·값·닭처럼 글자 아래에 들어가는 받침을 그려주세요.'],
-        jung_open: ['모음 (받침 없음)', '받침 없는 글자(가·고·과)에 쓰이는 모음이에요.'],
-        jung_closed: ['모음 (받침 있음)', '받침 있는 글자(강·공·광)에 쓰이는 모음이에요.'],
-        compat: ['단독 자모', 'ㅋㅋ, ㅠㅠ, ㄱ~ㅎ처럼 혼자 쓰이는 자모예요.'],
-        en: ['영어 대소문자', '4선 가이드에 맞춰 균형 있게 그려주세요.'],
-        sp: ['숫자·특수기호', '숫자 0~9와 키보드/한글 특수기호예요.']
-      };
-      const [rl, rh] = roleLabels[state.padCat] || ['', ''];
-      document.getElementById('pad-current-label').textContent = state.selectedChar;
-      document.getElementById('pad-current-role').textContent = rl;
-      document.getElementById('pad-current-hint').textContent = rh;
+    function renderPadGrid() { /* simplified in v5.3: seed-only pad */ }
 
-      const sampleEl = document.getElementById('pad-live-samples');
-      if (CHO_LIST.includes(state.selectedChar) && (state.padCat.startsWith('cho'))) {
-        const c = state.selectedChar;
-        sampleEl.textContent = [makeHangulSyllable(c,'ㅏ'), makeHangulSyllable(c,'ㅏ','ㅇ'), makeHangulSyllable(c,'ㅗ'), makeHangulSyllable(c,'ㅗ','ㅇ')].join(' · ');
-      } else {
-        sampleEl.textContent = `${state.selectedChar}   ${state.selectedChar}${state.selectedChar}`;
+    function splitAndRegisterSeedStrokes(ch, strokes) {
+      state.seedStrokes[ch] = strokes;
+      const info = splitHangulSyllable(ch);
+      if (!info) {
+        const k = COMPAT_JAMO_51.includes(ch) ? 'compat__' + ch : ch;
+        state.strokes[k] = strokes;
+        return;
       }
+      // Split Hangul syllable strokes by elementary-school variable box regions!
+      const choS = [], jungS = [], jongS = [];
+      const normInBox = (pts, bx, by, bw, bh) => pts.map(([x, y]) => [
+        Math.max(0.04, Math.min(0.96, (x - bx) / bw)),
+        Math.max(0.04, Math.min(0.96, (y - by) / bh))
+      ]);
+      (strokes || []).forEach(pts => {
+        if (!pts.length) return;
+        let sx = 0, sy = 0;
+        pts.forEach(([x, y]) => { sx += x; sy += y; });
+        const cx = sx / pts.length, cy = sy / pts.length;
+        if (info.layout === 'LR2') {
+          if (cx < 0.50) choS.push(normInBox(pts, 0.04, 0.04, 0.46, 0.92));
+          else jungS.push(normInBox(pts, 0.50, 0.04, 0.46, 0.92));
+        } else if (info.layout === 'TB2') {
+          if (cy < 0.50) choS.push(normInBox(pts, 0.04, 0.04, 0.92, 0.46));
+          else jungS.push(normInBox(pts, 0.04, 0.50, 0.92, 0.46));
+        } else if (info.layout === 'LRT3') {
+          if (cy >= 0.56) jongS.push(normInBox(pts, 0.04, 0.56, 0.92, 0.40));
+          else if (cx < 0.50) choS.push(normInBox(pts, 0.04, 0.04, 0.46, 0.52));
+          else jungS.push(normInBox(pts, 0.50, 0.04, 0.46, 0.52));
+        } else {
+          if (cy < 0.34) choS.push(normInBox(pts, 0.04, 0.04, 0.92, 0.30));
+          else if (cy < 0.65) jungS.push(normInBox(pts, 0.04, 0.34, 0.92, 0.31));
+          else jongS.push(normInBox(pts, 0.04, 0.65, 0.92, 0.31));
+        }
+      });
+      const choKey = info.isVert ? info.cho : (info.cho + '__top');
+      const jungKey = info.hasJong ? (info.jung + '__vjong') : info.jung;
+      if (choS.length) state.strokes[choKey] = choS;
+      if (jungS.length) state.strokes[jungKey] = jungS;
+      if (info.hasJong && jongS.length) state.strokes[info.jong + '__jong'] = jongS;
     }
 
     function drawSmoothStroke(ctx, pts, boxX, boxY, boxW, boxH, lineWidth) {
@@ -1709,38 +1806,53 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
 
     function renderDrawCanvas() {
       const canvas = document.getElementById('draw-canvas');
+      if (!canvas) return;
       const ctx = canvas.getContext('2d');
       const W = canvas.width, H = canvas.height;
       ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
 
-      // Guides
+      const ch = state.selectedChar;
+      const info = splitHangulSyllable(ch);
+
+      // Guides tailored to current seed glyph
       ctx.save();
-      ctx.strokeStyle = '#e5e7eb'; ctx.lineWidth = 2; ctx.setLineDash([8, 8]);
-      if (state.padCat === 'en') {
+      ctx.strokeStyle = '#d1d5db'; ctx.lineWidth = 2; ctx.setLineDash([8, 8]);
+      if (info) {
+        if (info.layout === 'LR2') {
+          ctx.beginPath(); ctx.moveTo(W * 0.5, 24); ctx.lineTo(W * 0.5, H - 24); ctx.stroke();
+        } else if (info.layout === 'TB2') {
+          ctx.beginPath(); ctx.moveTo(24, H * 0.5); ctx.lineTo(W - 24, H * 0.5); ctx.stroke();
+        } else if (info.layout === 'LRT3') {
+          ctx.beginPath();
+          ctx.moveTo(24, H * 0.56); ctx.lineTo(W - 24, H * 0.56);
+          ctx.moveTo(W * 0.5, 24); ctx.lineTo(W * 0.5, H * 0.56);
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(24, H * 0.34); ctx.lineTo(W - 24, H * 0.34);
+          ctx.moveTo(24, H * 0.65); ctx.lineTo(W - 24, H * 0.65);
+          ctx.stroke();
+        }
+      } else if (EN_52.includes(ch)) {
         ctx.setLineDash([]);
         [0.2, 0.44, 0.72, 0.9].forEach((f, i) => {
           ctx.strokeStyle = i === 2 ? '#93c5fd' : '#e5e7eb';
-          ctx.beginPath(); ctx.moveTo(20, H * f); ctx.lineTo(W - 20, H * f); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(24, H * f); ctx.lineTo(W - 24, H * f); ctx.stroke();
         });
       } else {
-        ctx.beginPath(); ctx.moveTo(W / 2, 20); ctx.lineTo(W / 2, H - 20); ctx.moveTo(20, H / 2); ctx.lineTo(W - 20, H / 2); ctx.stroke();
-        if (state.padCat === 'cho_left') { ctx.fillStyle = 'rgba(37,99,235,0.05)'; ctx.fillRect(20, 20, W * 0.46, H - 40); }
-        else if (state.padCat === 'cho_top') { ctx.fillStyle = 'rgba(37,99,235,0.05)'; ctx.fillRect(20, 20, W - 40, H * 0.46); }
-        else if (state.padCat === 'cho_jong') { ctx.fillStyle = 'rgba(37,99,235,0.05)'; ctx.fillRect(20, H * 0.54, W - 40, H * 0.42); }
+        ctx.beginPath(); ctx.moveTo(W / 2, 24); ctx.lineTo(W / 2, H - 24); ctx.moveTo(24, H / 2); ctx.lineTo(W - 24, H / 2); ctx.stroke();
       }
       ctx.restore();
 
-      // Ghost character
+      // Subtle corner reference character
       ctx.save();
-      ctx.fillStyle = 'rgba(17,24,39,0.07)';
+      ctx.fillStyle = 'rgba(17,24,39,0.08)';
       ctx.font = '800 280px "Noto Sans KR", "Inter", sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(state.selectedChar, W / 2, H / 2 + 12);
+      ctx.fillText(ch, W / 2, H / 2 + 10);
       ctx.restore();
 
-      // Existing strokes
-      const key = getPadKey(state.padCat, state.selectedChar);
-      const strokes = state.strokes[key] || [];
+      const strokes = state.seedStrokes[ch] || state.strokes[getPadKey('', ch)] || [];
       ctx.strokeStyle = '#111827';
       strokes.forEach(pts => drawSmoothStroke(ctx, pts, 0, 0, W, H, state.settings.strokeWidth * 0.72));
       if (currentStroke.length > 0) drawSmoothStroke(ctx, currentStroke, 0, 0, W, H, state.settings.strokeWidth * 0.72);
@@ -2568,13 +2680,86 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
     }
 
+    function calcSfntChecksum(bytes) {
+      let sum = 0;
+      const len = bytes.length;
+      for (let i = 0; i < len; i += 4) {
+        const v = (((bytes[i] || 0) << 24) | ((bytes[i+1] || 0) << 16) | ((bytes[i+2] || 0) << 8) | (bytes[i+3] || 0)) >>> 0;
+        sum = (sum + v) >>> 0;
+      }
+      return sum >>> 0;
+    }
+
+    function injectJamoTableIntoSfnt(arrayBuffer, jamoBytes) {
+      const src = new Uint8Array(arrayBuffer);
+      const dv = new DataView(arrayBuffer);
+      const sfntVersion = dv.getUint32(0, false);
+      const origNum = dv.getUint16(4, false);
+      const tables = [];
+      for (let i = 0; i < origNum; i++) {
+        const base = 12 + i * 16;
+        const tag = String.fromCharCode(dv.getUint8(base), dv.getUint8(base+1), dv.getUint8(base+2), dv.getUint8(base+3));
+        if (tag === 'JAMO') continue;
+        const offset = dv.getUint32(base + 8, false);
+        const length = dv.getUint32(base + 12, false);
+        tables.push({ tag, data: src.slice(offset, offset + length) });
+      }
+      tables.push({ tag: 'JAMO', data: jamoBytes });
+      tables.sort((a, b) => (a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : 0));
+
+      const numTables = tables.length;
+      let entrySelector = 0, searchRange = 16;
+      while (searchRange * 2 <= numTables * 16) { searchRange *= 2; entrySelector++; }
+      const rangeShift = numTables * 16 - searchRange;
+
+      const headerLen = 12 + numTables * 16;
+      let totalLen = headerLen;
+      const offsets = [];
+      for (const t of tables) {
+        offsets.push(totalLen);
+        totalLen += (t.data.length + 3) & ~3;
+      }
+
+      const out = new Uint8Array(totalLen);
+      const odv = new DataView(out.buffer);
+      odv.setUint32(0, sfntVersion, false);
+      odv.setUint16(4, numTables, false);
+      odv.setUint16(6, searchRange, false);
+      odv.setUint16(8, entrySelector, false);
+      odv.setUint16(10, rangeShift, false);
+
+      let headOffset = -1;
+      tables.forEach((t, i) => {
+        const rec = 12 + i * 16;
+        for (let k = 0; k < 4; k++) odv.setUint8(rec + k, t.tag.charCodeAt(k));
+        if (t.tag === 'head') {
+          headOffset = offsets[i];
+          const copy = t.data.slice();
+          if (copy.length >= 12) { copy[8] = copy[9] = copy[10] = copy[11] = 0; }
+          t.data = copy;
+        }
+        odv.setUint32(rec + 4, calcSfntChecksum(t.data), false);
+        odv.setUint32(rec + 8, offsets[i], false);
+        odv.setUint32(rec + 12, t.data.length, false);
+        out.set(t.data, offsets[i]);
+      });
+
+      if (headOffset >= 0) {
+        const wholeSum = calcSfntChecksum(out);
+        const adj = (0xB1B0AFBA - wholeSum) >>> 0;
+        odv.setUint32(headOffset + 8, adj, false);
+      }
+      return out.buffer;
+    }
+
     async function buildAndDownloadFont() {
-      const name = (document.getElementById('export-font-name').value || state.fontName || 'MyJamoFont').trim().replace(/[^a-zA-Z0-9가-힣_-]/g, '') || 'MyJamoFont';
+      const rawName = (document.getElementById('export-font-name').value || state.fontName || 'MyJamoFont').trim().replace(/\.jamo$/i, '');
+      const name = rawName.replace(/[^a-zA-Z0-9가-힣_-]/g, '') || 'MyJamoFont';
       state.fontName = name;
       const fmt = document.querySelector('input[name="fontfmt"]:checked').value;
       const subset = document.getElementById('chk-subset-ksx').checked;
       const status = document.getElementById('build-status');
-      status.textContent = '글리프 윤곽선 생성 중...';
+      status.textContent = '글리프 윤곽선 및 JAMO 메타데이터 생성 중...';
       await new Promise(r => setTimeout(r, 30));
 
       const chars = [' '].concat(COMPAT_JAMO_51, EN_52, SP_54);
@@ -2585,16 +2770,19 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       for (const ch of uniq) glyphItems.push(buildGlyphData(ch));
 
       try {
+        const jamoBytes = getEmbeddedProjectBytes();
         let buf;
         if (fmt === 'otf') {
-          buf = compileOpenTypeBuffer(name, glyphItems);
-          downloadBlob(new Blob([buf], { type: 'font/otf' }), `${name}.otf`);
+          const rawOtf = compileOpenTypeBuffer(name, glyphItems);
+          buf = injectJamoTableIntoSfnt(rawOtf, jamoBytes);
+          downloadBlob(new Blob([buf], { type: 'font/otf' }), `${name}.jamo.otf`);
         } else {
-          buf = compileTrueTypeBuffer(name, glyphItems);
-          downloadBlob(new Blob([buf], { type: 'font/ttf' }), `${name}.ttf`);
+          const rawTtf = compileTrueTypeBuffer(name, glyphItems);
+          buf = injectJamoTableIntoSfnt(rawTtf, jamoBytes);
+          downloadBlob(new Blob([buf], { type: 'font/ttf' }), `${name}.jamo.ttf`);
         }
-        status.textContent = `완료! ${glyphItems.length}개 글리프 (${(buf.byteLength / 1024).toFixed(0)} KB)`;
-        showToast(`${name}.${fmt} 다운로드 시작!`);
+        status.textContent = `완료! ${name}.jamo.${fmt} (${glyphItems.length}글리프 · ${(buf.byteLength / 1024).toFixed(0)} KB)`;
+        showToast(`${name}.jamo.${fmt} 다운로드 시작!`);
       } catch (err) {
         console.error(err);
         status.textContent = '빌드 실패: ' + err.message;
@@ -2604,25 +2792,23 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
 
     async function handleImportFile(file) {
       if (!file) return;
+      if (!/\.jamo\.(ttf|otf)$/i.test(file.name)) {
+        showToast('파일 이름에 .jamo.가 포함된 폰트(*.jamo.ttf / *.jamo.otf)만 수정할 수 있어요!');
+        return;
+      }
       try {
-        if (file.name.endsWith('.json')) {
-          const data = JSON.parse(await file.text());
-          loadProjectIntoState(data);
-          persistCurrentProject(true);
-          showToast(`JSON 프로젝트 불러오기 완료: ${state.fontName}`);
-        } else {
-          const buf = await file.arrayBuffer();
-          const embedded = extractEmbeddedJamoTable(buf);
-          if (embedded) {
-            loadProjectIntoState(embedded);
-            persistCurrentProject(true);
-            showToast(`폰트 내장 JAMO 프로젝트 복원 완료: ${state.fontName}`);
-          } else {
-            showToast('이 폰트에는 자모메이커 JAMO 데이터가 없어요.');
-          }
+        const buf = await file.arrayBuffer();
+        const embedded = extractEmbeddedJamoTable(buf);
+        if (!embedded) {
+          showToast('이 파일 안에 JAMO 원본 데이터가 없어요.');
+          return;
         }
+        loadProjectIntoState(embedded);
+        state.seedQueueIdx = 0;
+        switchMode('pad');
+        showToast(`"${state.fontName}" 복원 완료! 바로 수정하고 다시 조립하세요.`);
       } catch (e) {
-        showToast('파일을 읽는 데 실패했어요.');
+        showToast('.jamo 폰트를 읽는 데 실패했어요.');
       }
     }
 
@@ -2655,7 +2841,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       const cover = state.pdfPages[0];
       const firstPractice = state.pdfPages[1];
       document.getElementById('setup-total-pages-badge').textContent = `총 ${state.pdfPages.length}쪽`;
-      drawQrToCanvas(document.getElementById('setup-cover-qr'), cover.token, 128, 2);
+      drawQrToCanvas(document.getElementById('setup-cover-qr'), cover.token, 220, 4);
       document.getElementById('setup-cover-url').textContent = cover.token;
       document.getElementById('setup-page-token').textContent = firstPractice ? firstPractice.token : '-';
 
@@ -2725,75 +2911,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       return loadProjectsList().some(p => p.id !== excludeId && (p.fontName || '').trim().toLowerCase() === target);
     }
 
-    function renderHomeProjects() {
-      const grid = document.getElementById('home-project-grid');
-      if (!grid) return;
-      const list = loadProjectsList();
-      if (!list.length) {
-        grid.innerHTML = `<div class="col-span-full bg-white border border-dashed border-gray-300 rounded-2xl p-10 text-center space-y-3">
-          <div class="text-base font-extrabold text-gray-800">아직 만든 폰트가 없어요</div>
-          <p class="text-xs text-gray-500">오른쪽 위 <b>+ 새 프로젝트 만들기</b>를 눌러 시작해보세요!</p>
-        </div>`;
-        return;
-      }
-      grid.innerHTML = '';
-      list.forEach(p => {
-        const cnt = Object.keys(p.strokes || {}).length;
-        const step = p.wizardStep || 1;
-        const modeMap = { setup: `셋업 ${step}/4단계`, pad: '태블릿 입력 중', pdf: '흑백 PDF 단계', scan: 'QR 스캔 단계', preview: '폰트 생성 단계' };
-        const statusTxt = modeMap[p.lastWorkMode] || `셋업 ${step}/4단계`;
-        const card = document.createElement('div');
-        card.className = 'bg-white border border-gray-200 rounded-2xl p-5 shadow-sm flex flex-col justify-between gap-4 hover:border-gray-300 transition';
-        card.innerHTML = `
-          <div>
-            <div class="flex items-start justify-between gap-2">
-              <h3 class="text-base font-extrabold truncate">${p.fontName}</h3>
-              <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">${statusTxt}</span>
-            </div>
-            <div class="text-xs text-gray-500 mt-1.5">시드 #${p.seed} · 한${p.koReps} / 영${p.enReps} / 특${p.spReps}</div>
-            <div class="flex items-center justify-between text-[11px] text-gray-500 mt-2">
-              <span>저장된 글자 ${cnt}개</span>
-              <span>${Math.min(100, Math.round((cnt / 264) * 100))}%</span>
-            </div>
-            <div class="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden mt-1">
-              <div class="h-full bg-blue-600" style="width:${Math.min(100, Math.round((cnt / 264) * 100))}%"></div>
-            </div>
-          </div>
-          <div class="flex gap-1.5">
-            <button class="btn-resume flex-1 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold">이어하기</button>
-            <button class="btn-dup px-2.5 py-2 rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-50 text-xs font-bold">복제</button>
-            <button class="btn-remove px-2.5 py-2 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-xs font-bold">삭제</button>
-          </div>
-        `;
-        card.querySelector('.btn-resume').addEventListener('click', () => {
-          loadProjectIntoState(p);
-          const target = p.lastWorkMode && p.lastWorkMode !== 'home' ? p.lastWorkMode : 'setup';
-          switchMode(target);
-          showToast(`"${p.fontName}" — ${statusTxt}부터 이어합니다!`);
-        });
-        card.querySelector('.btn-dup').addEventListener('click', () => {
-          let dupName = p.fontName + '_copy';
-          let n = 2;
-          while (isDuplicateFontName(dupName, null)) { dupName = p.fontName + '_copy' + n++; }
-          const clone = JSON.parse(JSON.stringify(p));
-          clone.id = 'proj_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
-          clone.fontName = dupName;
-          clone.updatedAt = Date.now();
-          const all = loadProjectsList();
-          all.unshift(clone);
-          saveProjectsList(all.slice(0, 15));
-          renderHomeProjects();
-          showToast(`"${dupName}" 복제 완료!`);
-        });
-        card.querySelector('.btn-remove').addEventListener('click', () => {
-          const next = loadProjectsList().filter(x => x.id !== p.id);
-          saveProjectsList(next);
-          renderHomeProjects();
-          showToast(`"${p.fontName}" 삭제됨`);
-        });
-        grid.appendChild(card);
-      });
-    }
+    function renderHomeProjects() {}
 
     function renderWizardStep() {
       const step = Math.max(1, Math.min(4, state.wizardStep || 1));
@@ -2821,11 +2939,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
         if (state.wizardStep === 1) nextBtn.disabled = true;
         return false;
       }
-      if (isDuplicateFontName(name, state.projectId)) {
-        errEl.textContent = '이미 같은 이름의 프로젝트가 있어요. 다른 이름을 써주세요.';
-        if (state.wizardStep === 1) nextBtn.disabled = true;
-        return false;
-      }
+
       errEl.textContent = '';
       nextBtn.disabled = false;
       return true;
@@ -2866,40 +2980,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       if (mode === 'preview') renderPreview();
     }
 
-    function renderProjectModal() {
-      const list = loadProjectsList();
-      const box = document.getElementById('project-list');
-      if (!list.length) { box.innerHTML = '<div class="text-xs text-gray-400 text-center py-6">저장된 프로젝트가 없어요.</div>'; return; }
-      box.innerHTML = '';
-      list.forEach(p => {
-        const row = document.createElement('div');
-        const active = p.id === state.projectId;
-        const cnt = Object.keys(p.strokes || {}).length;
-        row.className = `flex items-center justify-between gap-2 p-3 rounded-xl border ${active ? 'border-blue-500 bg-blue-50/50' : 'border-gray-200'}`;
-        row.innerHTML = `
-          <div class="min-w-0">
-            <div class="text-sm font-extrabold truncate">${p.fontName} ${active ? '<span class="text-[10px] text-blue-600 ml-1">현재</span>' : ''}</div>
-            <div class="text-[11px] text-gray-500">시드 #${p.seed} · 한${p.koReps}/영${p.enReps}/특${p.spReps} · ${cnt}자 저장</div>
-          </div>
-          <div class="flex gap-1 shrink-0">
-            <button class="btn-load px-2.5 py-1 rounded-lg bg-gray-900 text-white text-[11px] font-bold">열기</button>
-            <button class="btn-del px-2 py-1 rounded-lg border border-red-200 text-red-600 text-[11px] font-bold">삭제</button>
-          </div>
-        `;
-        row.querySelector('.btn-load').addEventListener('click', () => {
-          loadProjectIntoState(p);
-          document.getElementById('modal-projects').classList.add('hidden');
-          showToast(`"${p.fontName}" 불러옴!`);
-        });
-        row.querySelector('.btn-del').addEventListener('click', () => {
-          const next = loadProjectsList().filter(x => x.id !== p.id);
-          saveProjectsList(next);
-          renderProjectModal();
-          renderHomeProjects();
-        });
-        box.appendChild(row);
-      });
-    }
+    function renderProjectModal() {}
 
     // Bind Events
     document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchMode(b.dataset.mode)));
@@ -2935,31 +3016,21 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       showToast('기본 손글씨 프리셋 적용 완료!');
     });
 
-    // Pad category tabs & nav
-    document.querySelectorAll('.cat-btn').forEach(b => b.addEventListener('click', () => {
-      state.padCat = b.dataset.cat;
-      document.querySelectorAll('.cat-btn').forEach(x => {
-        const on = x === b;
-        x.className = `cat-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border ${on ? 'bg-gray-900 text-white border-gray-900' : 'border-gray-200 hover:bg-gray-50'}`;
-      });
-      state.selectedChar = getCatList(state.padCat)[0];
-      renderPadGrid(); renderDrawCanvas();
-    }));
-    document.getElementById('btn-pad-prev').addEventListener('click', () => {
-      const l = getCatList(state.padCat); const i = l.indexOf(state.selectedChar);
-      state.selectedChar = l[(i - 1 + l.length) % l.length]; renderPadGrid(); renderDrawCanvas();
-    });
-    document.getElementById('btn-pad-next').addEventListener('click', () => {
-      const l = getCatList(state.padCat); const i = l.indexOf(state.selectedChar);
-      state.selectedChar = l[(i + 1) % l.length]; renderPadGrid(); renderDrawCanvas();
-    });
+
     document.getElementById('btn-pad-undo').addEventListener('click', () => {
-      const key = getPadKey(state.padCat, state.selectedChar);
-      if (state.strokes[key] && state.strokes[key].length) { state.strokes[key].pop(); renderDrawCanvas(); renderPadGrid(); updateCompletionBadge(); scheduleAutoSave(); }
+      const ch = state.selectedChar;
+      if (state.seedStrokes[ch] && state.seedStrokes[ch].length) {
+        state.seedStrokes[ch].pop();
+        splitAndRegisterSeedStrokes(ch, state.seedStrokes[ch]);
+        renderDrawCanvas(); syncPadSeedView(); updateCompletionBadge();
+      }
     });
     document.getElementById('btn-pad-clear').addEventListener('click', () => {
-      const key = getPadKey(state.padCat, state.selectedChar);
-      delete state.strokes[key]; renderDrawCanvas(); renderPadGrid(); updateCompletionBadge(); scheduleAutoSave();
+      const ch = state.selectedChar;
+      delete state.seedStrokes[ch];
+      delete state.strokes[ch];
+      delete state.strokes['compat__' + ch];
+      renderDrawCanvas(); syncPadSeedView(); updateCompletionBadge();
     });
     document.getElementById('btn-pad-auto-upscale').addEventListener('click', e => {
       state.autoUpscale = !state.autoUpscale;
@@ -2979,11 +3050,12 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
     function endPadStroke() {
       if (!isDrawing) return; isDrawing = false;
       if (currentStroke.length > 0) {
-        const key = getPadKey(state.padCat, state.selectedChar);
-        if (!state.strokes[key]) state.strokes[key] = [];
-        state.strokes[key].push(currentStroke);
+        const ch = state.selectedChar;
+        if (!state.seedStrokes[ch]) state.seedStrokes[ch] = [];
+        state.seedStrokes[ch].push(currentStroke);
+        splitAndRegisterSeedStrokes(ch, state.seedStrokes[ch]);
         currentStroke = [];
-        renderDrawCanvas(); renderPadGrid(); updateCompletionBadge(); scheduleAutoSave();
+        renderDrawCanvas(); syncPadSeedView(); updateCompletionBadge();
       }
     }
     dCanvas.addEventListener('pointerup', endPadStroke);
@@ -3031,23 +3103,11 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="320"><image href="${dataUrl}" width="900" height="320"/></svg>`;
       downloadBlob(new Blob([svg], { type: 'image/svg+xml' }), `${state.fontName}_preview.svg`);
     });
-    document.getElementById('btn-export-json').addEventListener('click', () => downloadBlob(new Blob([JSON.stringify(serializeCurrentProject(), null, 2)], { type: 'application/json' }), `${state.fontName}_project.json`));
+
     document.getElementById('input-import-font').addEventListener('change', e => handleImportFile(e.target.files[0]));
     document.getElementById('input-import-font-top').addEventListener('change', e => handleImportFile(e.target.files[0]));
 
-    // Project Manager Modal
-    document.getElementById('btn-open-projects').addEventListener('click', () => { renderProjectModal(); document.getElementById('modal-projects').classList.remove('hidden'); });
-    document.getElementById('btn-close-projects').addEventListener('click', () => document.getElementById('modal-projects').classList.add('hidden'));
-    document.getElementById('btn-proj-save').addEventListener('click', () => { persistCurrentProject(false); renderProjectModal(); });
-    document.getElementById('btn-proj-new').addEventListener('click', () => {
-      state.projectId = 'proj_' + Date.now();
-      state.fontName = 'NewFont_' + (Math.floor(Math.random() * 900) + 100);
-      state.seed = Math.floor(Math.random() * 900000) + 10000;
-      state.strokes = {}; state.scannedCanvases = {}; state.scannedSamples = {};
-      syncSetupInputs(); renderSetupSummary(); renderPadGrid(); renderDrawCanvas(); updateCompletionBadge();
-      persistCurrentProject(false); renderProjectModal();
-    });
-    document.getElementById('btn-proj-export-json').addEventListener('click', () => downloadBlob(new Blob([JSON.stringify(serializeCurrentProject(), null, 2)], { type: 'application/json' }), `${state.fontName}_project.json`));
+
 
     // Home & Wizard Events
     document.getElementById('btn-home-new').addEventListener('click', startNewProjectWizard);
@@ -3071,47 +3131,36 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       const q = getPadSeedQueue();
       if (state.seedQueueIdx >= q.length) state.seedQueueIdx = 0;
       const ch = q[state.seedQueueIdx];
-      document.getElementById('pad-seed-badge').textContent = `시드 #${state.seed} · 총 ${q.length}자 (←/→ 이동, Ctrl+Z 취소)`;
+      document.getElementById('pad-seed-badge').textContent = `시드 #${state.seed} · 총 ${q.length}자`;
       document.getElementById('pad-seed-progress').textContent = `${state.seedQueueIdx + 1} / ${q.length}`;
-      const isSeed = state.padMode === 'seed';
-      document.getElementById('pad-seed-controls').classList.toggle('hidden', !isSeed);
-      const stripWrap = document.getElementById('pad-seed-strip-wrap');
-      if (stripWrap) stripWrap.classList.toggle('hidden', !isSeed);
-      document.getElementById('btn-pad-mode-seed').className = `px-3 py-1.5 rounded-lg text-xs font-bold border ${isSeed ? 'bg-gray-900 text-white border-gray-900' : 'border-gray-200 hover:bg-gray-50'}`;
-      document.getElementById('btn-pad-mode-jamo').className = `px-3 py-1.5 rounded-lg text-xs font-bold border ${!isSeed ? 'bg-gray-900 text-white border-gray-900' : 'border-gray-200 hover:bg-gray-50'}`;
-      if (isSeed) {
-        const doneCount = q.filter(c => hasStrokeKey(c) || hasStrokeKey('compat__' + c) || state.scannedCanvases[c]).length;
-        const bar = document.getElementById('pad-seed-bar');
-        if (bar) bar.style.width = `${Math.round((doneCount / q.length) * 100)}%`;
+      const doneCount = q.filter(c => (state.seedStrokes[c] && state.seedStrokes[c].length > 0) || state.scannedCanvases[c]).length;
+      const bar = document.getElementById('pad-seed-bar');
+      if (bar) bar.style.width = `${Math.round((doneCount / q.length) * 100)}%`;
 
-        const strip = document.getElementById('pad-seed-strip');
-        if (strip) {
-          strip.innerHTML = '';
-          const winStart = Math.max(0, state.seedQueueIdx - 6);
-          const winEnd = Math.min(q.length, winStart + 15);
-          for (let i = winStart; i < winEnd; i++) {
-            const g = q[i];
-            const btn = document.createElement('button');
-            const active = i === state.seedQueueIdx;
-            const filled = hasStrokeKey(g) || hasStrokeKey('compat__' + g);
-            btn.className = `w-8 h-8 shrink-0 rounded-lg border text-xs font-bold transition ${active ? 'bg-blue-600 text-white border-blue-600' : (filled ? 'bg-emerald-50 text-emerald-700 border-emerald-300' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50')}`;
-            btn.textContent = g;
-            btn.addEventListener('click', () => { state.seedQueueIdx = i; syncPadSeedView(); });
-            strip.appendChild(btn);
-          }
+      const strip = document.getElementById('pad-seed-strip');
+      if (strip) {
+        strip.innerHTML = '';
+        const winStart = Math.max(0, state.seedQueueIdx - 6);
+        const winEnd = Math.min(q.length, winStart + 15);
+        for (let i = winStart; i < winEnd; i++) {
+          const g = q[i];
+          const btn = document.createElement('button');
+          const active = i === state.seedQueueIdx;
+          const filled = (state.seedStrokes[g] && state.seedStrokes[g].length > 0) || !!state.scannedCanvases[g];
+          btn.className = `w-8 h-8 shrink-0 rounded-lg border text-xs font-bold transition ${active ? 'bg-blue-600 text-white border-blue-600' : (filled ? 'bg-emerald-50 text-emerald-700 border-emerald-300' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50')}`;
+          btn.textContent = g;
+          btn.addEventListener('click', () => { state.seedQueueIdx = i; syncPadSeedView(); });
+          strip.appendChild(btn);
         }
-
-        state.selectedChar = ch;
-        const info = splitHangulSyllable(ch);
-        document.getElementById('pad-current-label').textContent = ch;
-        document.getElementById('pad-current-role').textContent = info ? `시드 음절 (${info.layout})` : (EN_52.includes(ch) ? '영어' : (COMPAT_JAMO_51.includes(ch) ? '단독 자모' : '숫자/기호'));
-        document.getElementById('pad-current-hint').textContent = info ? '가변 칸 가이드에 맞춰 또박또박 써주세요. (로컬 자동 저장)' : '이 글자를 그대로 그려주세요. (로컬 자동 저장)';
-        renderDrawCanvas();
       }
+
+      state.selectedChar = ch;
+      const info = splitHangulSyllable(ch);
+      document.getElementById('pad-current-label').textContent = ch;
+      document.getElementById('pad-current-role').textContent = info ? `한글 음절 (${info.layout})` : (EN_52.includes(ch) ? '영어' : (COMPAT_JAMO_51.includes(ch) ? '단독 자모' : '숫자/기호'));
+      renderDrawCanvas();
     }
 
-    document.getElementById('btn-pad-mode-seed').addEventListener('click', () => { state.padMode = 'seed'; syncPadSeedView(); });
-    document.getElementById('btn-pad-mode-jamo').addEventListener('click', () => { state.padMode = 'jamo'; syncPadSeedView(); renderPadGrid(); renderDrawCanvas(); });
     document.getElementById('btn-seed-prev').addEventListener('click', () => {
       const q = getPadSeedQueue();
       state.seedQueueIdx = (state.seedQueueIdx - 1 + q.length) % q.length;
@@ -3186,11 +3235,9 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       const tag = (e.target && e.target.tagName) || '';
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
       if (e.key === 'ArrowRight') {
-        if (state.padMode === 'seed') { const q = getPadSeedQueue(); state.seedQueueIdx = (state.seedQueueIdx + 1) % q.length; syncPadSeedView(); }
-        else { document.getElementById('btn-pad-next').click(); }
+        const q = getPadSeedQueue(); state.seedQueueIdx = (state.seedQueueIdx + 1) % q.length; syncPadSeedView();
       } else if (e.key === 'ArrowLeft') {
-        if (state.padMode === 'seed') { const q = getPadSeedQueue(); state.seedQueueIdx = (state.seedQueueIdx - 1 + q.length) % q.length; syncPadSeedView(); }
-        else { document.getElementById('btn-pad-prev').click(); }
+        const q = getPadSeedQueue(); state.seedQueueIdx = (state.seedQueueIdx - 1 + q.length) % q.length; syncPadSeedView();
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
         document.getElementById('btn-pad-undo').click();
@@ -3202,7 +3249,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
     syncSetupInputs();
     renderSetupSummary();
     updateCompletionBadge();
-    switchMode(state.mode === 'setup' ? 'setup' : 'home');
+    switchMode(state.mode || 'home');
   </script>
 </body>
 </html>
