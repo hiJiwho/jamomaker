@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-jamomaker v4 자동 검증 하네스 (트랙 71 · v3 76체크 계승 + JAMO-12/13/14)
-==========================================
+jamomaker v5 자동 검증 하네스 (트랙 76 · v4 102체크 계승 + JAMO-15/16, v5.8)
+=============================================================
 한 번의 명령으로 아래를 전부 검증한다.
 
-  1. 앱 로드(콘솔 warning/error 0) + 버전 표기(v5.7)
-     + JAMO-13: Tailwind Play CDN 스크립트 제거 · 정적 인라인 CSS(preflight+utilities+미디어쿼리)
-       · 외부 요청 차단(오프라인)에서도 동일 레이아웃 적용
+  0. 정적: JAMO-13 인라인 Tailwind CSS · JAMO-15 외부 CDN 참조 0 · vendor/ 내장 4종(해시) ·
+     manifest.webmanifest · sw.js(안전 same-origin GET cache-first) · PWA 아이콘 · 버전 문자열 v5.8 통일
+  1. 앱 로드(콘솔 warning/error 0) + 버전 표기(v5.8)
   2. 기본 프리셋 자모 전수 존재: 19초성 · 21중성 · 28종성(겹받침 포함) · 호환 자모 51자
   3. 11,172자 한글 음절: 분해→조합 라운드트립 + 글리프 비어있음 0 +
      "음절 윤곽 수 = 초성 + 중성 + 종성 윤곽 수" 성분 완전성 전수 검사
@@ -24,6 +24,12 @@ jamomaker v4 자동 검증 하네스 (트랙 71 · v3 76체크 계승 + JAMO-12/
      버튼 잘림/줄바꿈·화면 밖 요소·소형 탭 대상 0 + 긴 폰트명 상태 수용
   7. JAMO-12: 초소형 320×568 · 가로모드 844×390 6개 화면 감사(오버플로우·줄바꿈·버튼 잘림·
      화면 밖 요소 0 · 소형 탭 대상 0) + 320px 긴 폰트명 상태 수용
+  8. JAMO-15: 외부 요청 100% 차단(route.abort()) 상태에서 홈·셋업 QR·패드·11,172자 TTF/OTF·
+     A4 PDF·OMR 회전 샘플 스캔·스캔 TTF 전부 동작 + 외부 요청 0 · 콘솔 warning/error 0
+     + JAMO-16: 같은 오프라인 투어에서 6개 화면 접근성 감사(이름 없는 조작 요소 0 · 라벨 없는 입력 0 ·
+       캔버스 role/이름 · WCAG AA 대비 · aria-live · focus-visible 포커스 링 · 빈 이름 안내)
+  9. JAMO-15 PWA: 로컬 HTTP 서빙 → 서비스워커 등록·활성·제어 · 프리캐시 10개 · manifest 200 ·
+     오프라인 재접속(캐시만으로 로드 + QR + 11,172 TTF/OTF + PDF + OMR 스캔) 동작 · 콘솔 0
 
 사용 예:
     python3 scripts/verify_jamomaker.py
@@ -34,6 +40,9 @@ jamomaker v4 자동 검증 하네스 (트랙 71 · v3 76체크 계승 + JAMO-12/
 JAMOMAKER_SYSROOT (또는 /workspace/*/sysroot) 아래 .so 를 자동으로 LD_LIBRARY_PATH 에 추가한다.
 """
 import argparse
+import functools
+import hashlib
+import http.server
 import io
 import json
 import logging
@@ -41,6 +50,7 @@ import os
 import re
 import struct
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -160,6 +170,147 @@ MOBILE_AUDIT_JS = r"""() => {
   }
   return out;
 }"""
+
+# JAMO-16: 접근성 감사 스크립트 (audit_a11y.py 와 동일 로직 — 6개 화면 스냅샷마다 실행)
+A11Y_AUDIT_JS = r"""() => {
+  const vis = (el) => {
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  };
+  const desc = (el) => {
+    let s = el.tagName.toLowerCase();
+    if (el.id) s += '#' + el.id;
+    const t = (el.innerText || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 30);
+    if (t) s += ' "' + t + '"';
+    return s;
+  };
+  const accName = (el) => {
+    const aria = el.getAttribute && el.getAttribute('aria-label');
+    if (aria && aria.trim()) return aria.trim();
+    const lb = el.getAttribute && el.getAttribute('aria-labelledby');
+    if (lb) {
+      const txt = lb.split(/\s+/).map(id => { const n = document.getElementById(id); return n ? (n.innerText || n.textContent || '').trim() : ''; }).join(' ').trim();
+      if (txt) return txt;
+    }
+    if (el.id) {
+      const forLbl = document.querySelector('label[for="' + el.id + '"]');
+      if (forLbl) { const t = (forLbl.innerText || forLbl.textContent || '').trim(); if (t) return t; }
+    }
+    if (el.labels && el.labels.length) {
+      const t = Array.from(el.labels).map(l => (l.innerText || l.textContent || '').trim()).filter(Boolean).join(' ').trim();
+      if (t) return t;
+    }
+    const title = el.getAttribute && el.getAttribute('title');
+    if (title && title.trim()) return title.trim();
+    const tag = el.tagName;
+    if (tag === 'INPUT') {
+      const type = (el.type || 'text').toLowerCase();
+      if (type === 'submit' || type === 'button' || type === 'reset') return (el.value || '').trim();
+      return '';
+    }
+    if (tag === 'TEXTAREA') return '';
+    if (tag === 'IMG') return (el.getAttribute('alt') || '').trim();
+    return (el.innerText || el.textContent || '').trim();
+  };
+  const parseRgb = (s) => {
+    const m = /rgba?\(([^)]+)\)/.exec(s || '');
+    if (!m) return null;
+    const p = m[1].split(/[,\s]+/).map(x => parseFloat(x));
+    return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
+  };
+  const blend = (fg, bg) => ({ r: fg.r * fg.a + bg.r * (1 - fg.a), g: fg.g * fg.a + bg.g * (1 - fg.a), b: fg.b * fg.a + bg.b * (1 - fg.a), a: 1 });
+  const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
+  const contrast = (a, b) => { const l1 = lum(a), l2 = lum(b); const hi = Math.max(l1, l2), lo = Math.min(l1, l2); return (hi + 0.05) / (lo + 0.05); };
+  const effBg = (el) => {
+    let n = el; const layers = [];
+    while (n && n.nodeType === 1) {
+      const cs = getComputedStyle(n); const c = parseRgb(cs.backgroundColor);
+      if (c && c.a > 0) { layers.push(c); if (c.a >= 0.999) break; }
+      if (n === document.body) break;
+      n = n.parentElement;
+    }
+    let base = { r: 255, g: 255, b: 255, a: 1 };
+    if (!layers.length || layers[layers.length - 1].a < 0.999) { const bc = parseRgb(getComputedStyle(document.body).backgroundColor); if (bc && bc.a > 0.999) base = bc; }
+    for (let i = layers.length - 1; i >= 0; i--) base = blend(layers[i], base);
+    return base;
+  };
+  const out = { unlabeled: [], unlabeledInputs: [], canvasNoName: [], contrast: [], liveRegions: [], headings: [] };
+  const controls = Array.from(document.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea, [role="button"], [tabindex]:not([tabindex="-1"])'));
+  for (const el of controls) {
+    if (!vis(el)) continue;
+    if (!accName(el)) out.unlabeled.push({ el: desc(el) });
+  }
+  for (const el of Array.from(document.querySelectorAll('input:not([type=hidden]), select, textarea'))) {
+    if (!vis(el)) continue;
+    const type = (el.type || 'text').toLowerCase();
+    if (type === 'range' || type === 'checkbox' || type === 'radio' || type === 'file') continue;
+    const hasLabel = (el.labels && el.labels.length && Array.from(el.labels).some(l => (l.innerText || '').trim())) || el.getAttribute('aria-label') || el.getAttribute('aria-labelledby');
+    if (!hasLabel) out.unlabeledInputs.push({ el: desc(el), id: el.id });
+  }
+  for (const el of Array.from(document.querySelectorAll('canvas'))) {
+    if (!vis(el)) continue;
+    if (el.getAttribute('aria-hidden') === 'true') continue;
+    const role = (el.getAttribute('role') || '').trim();
+    if (role === 'presentation' || role === 'none') continue;
+    const nm = (el.getAttribute('aria-label') || '').trim();
+    if (!nm || !role) out.canvasNoName.push({ el: desc(el), id: el.id, ariaLabel: nm, role: role });
+  }
+  const textEls = Array.from(document.querySelectorAll('body *')).filter(el => {
+    if (!vis(el)) return false;
+    if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE' || el.tagName === 'CANVAS' || el.tagName === 'OPTION') return false;
+    return Array.from(el.childNodes).some(n => n.nodeType === 3 && n.textContent.trim().length > 0);
+  });
+  for (const el of textEls) {
+    const cs = getComputedStyle(el);
+    let fg = parseRgb(cs.color);
+    if (!fg) continue;
+    const bg = effBg(el);
+    if (fg.a < 1) fg = blend(fg, bg);
+    const ratio = contrast(fg, bg);
+    const fs = parseFloat(cs.fontSize); const bold = Number(cs.fontWeight) >= 700;
+    const large = fs >= 24 || (bold && fs >= 18.66);
+    const need = large ? 3.0 : 4.5;
+    if (ratio < need) out.contrast.push({ el: desc(el), ratio: +ratio.toFixed(2), need });
+  }
+  for (const sel of ['#toast', '#build-status', '#wiz-name-error']) {
+    const el = document.querySelector(sel);
+    if (!el) { out.liveRegions.push({ sel, exists: false, ok: false }); continue; }
+    const role = el.getAttribute('role'); const live = el.getAttribute('aria-live');
+    out.liveRegions.push({ sel, exists: true, role, live, ok: (role === 'status' || role === 'alert' || live === 'polite' || live === 'assertive') });
+  }
+  out.headings = Array.from(document.querySelectorAll('h1,h2,h3')).filter(vis).map(h => h.tagName);
+  return out;
+}"""
+
+
+def _a11y_aggregate(snaps):
+    agg = {"unlabeled": [], "unlabeledInputs": [], "canvasNoName": [], "contrast": [], "liveBad": set()}
+    for view, s in snaps.items():
+        for k in ("unlabeled", "unlabeledInputs", "canvasNoName", "contrast"):
+            for it in s.get(k, []):
+                agg[k].append({"view": view, **it})
+        for lr in s.get("liveRegions", []):
+            if not lr.get("ok"):
+                agg["liveBad"].add(lr.get("sel"))
+    agg["liveBad"] = sorted(agg["liveBad"])
+    return agg
+
+
+def _png_size(path):
+    p = Path(path)
+    if not p.is_file():
+        return None
+    raw = p.read_bytes()
+    if raw[:8] != b"\x89PNG\r\n\x1a\n":
+        return None
+    w, h = struct.unpack(">II", raw[16:24])
+    return [w, h]
+
+
+def _sha256(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
 class Checker:
@@ -422,6 +573,88 @@ def main():
     ck.check("JAMO-13 인라인 Tailwind CSS 내장 (preflight · utilities · sm/lg 반응형 미디어쿼리)", css_ok,
              f"inline_css={len(inline_css)} B · rules≈{inline_css.count('{')}")
 
+    # ------------------------------------------------------------------
+    print("[0b] JAMO-15 오프라인/PWA 정적 검사", flush=True)
+    repo_dir = html_path.parent
+    ext_attr_refs = re.findall(r'(?:<script[^>]*\bsrc|<link[^>]*\bhref)\s*=\s*["\']\s*(?:https?:)?//[^"\']+', html_text, re.I)
+    ext_css_refs = re.findall(r'@import\s+(?:url\()?\s*["\']?\s*(?:https?:)?//[^;\'"]+|url\(\s*["\']?\s*(?:https?:)?//[^)]+', html_text, re.I)
+    gfonts_hits = html_text.count("fonts.googleapis.com") + html_text.count("fonts.gstatic.com")
+    jsdelivr_hits = html_text.count("cdn.jsdelivr.net")
+    ck.check("JAMO-15 외부 CDN/외부 폰트 참조 0 (script·link·@import·url() 원격 URL 0회)",
+             len(ext_attr_refs) == 0 and len(ext_css_refs) == 0 and gfonts_hits == 0 and jsdelivr_hits == 0,
+             f"attr_refs={len(ext_attr_refs)} css_refs={len(ext_css_refs)} jsdelivr={jsdelivr_hits} gfonts={gfonts_hits} {ext_attr_refs[:2]}")
+    script_srcs = re.findall(r'<script[^>]*\bsrc\s*=\s*["\']([^"\']+)["\']', html_text)
+    vend_refs_ok = ("vendor/qrcode-generator.1.4.4.js" in script_srcs and "vendor/jsqr.1.4.0.js" in script_srcs
+                    and "vendor/jspdf.2.5.1.umd.min.js" in script_srcs)
+    font_face_ok = ("@font-face" in html_text) and ("vendor/fonts/inter-latin-wght-normal.woff2" in html_text)
+    manifest_link_ok = bool(re.search(r'<link[^>]*rel="manifest"[^>]*href="\./manifest\.webmanifest"', html_text))
+    ck.check("JAMO-15 index.html 이 vendor 3종·vendor 폰트(@font-face)·manifest 를 로컬 상대경로로 참조",
+             vend_refs_ok and font_face_ok and manifest_link_ok,
+             f"scripts={script_srcs} font_face={font_face_ok} manifest_link={manifest_link_ok}")
+    vendor_expect = {
+        "vendor/qrcode-generator.1.4.4.js": (56694, "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780"),
+        "vendor/jsqr.1.4.0.js": (256885, "bc40c8a15196236b2314db0856f72ca0b49980cd5413b8c852a7349f5fee0859"),
+        "vendor/jspdf.2.5.1.umd.min.js": (364463, "98ccf17aa10c20bb1301762618fcc9b6ab3a4e7f26b6071d64d0b41154df3875"),
+        "vendor/fonts/inter-latin-wght-normal.woff2": (48444, "f052ee44c3728dfd23aba8a4567150bc314d23903026fbb6ad089422c2df56af"),
+    }
+    vendor_licenses = ["vendor/LICENSE-qrcode-generator-MIT.txt", "vendor/LICENSE-jsQR-Apache-2.0.txt",
+                       "vendor/LICENSE-jspdf-MIT.txt", "vendor/LICENSE-Inter-OFL-1.1.txt"]
+    v_bad = []
+    for rel, (sz, sha) in vendor_expect.items():
+        fp = repo_dir / rel
+        if not fp.is_file() or fp.stat().st_size != sz or _sha256(fp) != sha:
+            v_bad.append(rel)
+    lic_bad = [rel for rel in vendor_licenses if not (repo_dir / rel).is_file() or (repo_dir / rel).stat().st_size < 500]
+    ck.check("JAMO-15 vendor/ 내장 4종(JS 3 + Inter woff2) 크기·SHA-256 일치 + 라이선스 4종",
+             len(v_bad) == 0 and len(lic_bad) == 0 and (repo_dir / "vendor/LICENSES.md").is_file(),
+             f"vendor_bad={v_bad} license_bad={lic_bad} sizes={[vendor_expect[r][0] for r in vendor_expect]}")
+    # manifest.webmanifest
+    man_ok = False; man_info = {}
+    try:
+        man = json.loads((repo_dir / "manifest.webmanifest").read_text(encoding="utf-8"))
+        icon_dims = []
+        for ic in man.get("icons", []):
+            src = (repo_dir / ic["src"].lstrip("./")).resolve()
+            icon_dims.append({"src": ic["src"], "purpose": ic.get("purpose"), "dim": _png_size(src) if src.is_file() else None})
+        man_info = {"name": man.get("name"), "short_name": man.get("short_name"), "display": man.get("display"),
+                    "start_url": man.get("start_url"), "scope": man.get("scope"), "theme_color": man.get("theme_color"),
+                    "lang": man.get("lang"), "icon_dims": icon_dims}
+        man_ok = (bool(man.get("name")) and bool(man.get("short_name")) and man.get("display") == "standalone"
+                  and bool(man.get("start_url")) and bool(man.get("scope")) and man.get("lang") == "ko"
+                  and bool(man.get("theme_color"))
+                  and any(d["dim"] == [192, 192] for d in icon_dims)
+                  and any(d["dim"] == [512, 512] and d["purpose"] == "any" for d in icon_dims)
+                  and any(d["dim"] == [512, 512] and d["purpose"] == "maskable" for d in icon_dims))
+    except Exception as exc:  # noqa: BLE001
+        man_info = {"error": str(exc)[:160]}
+    ck.check("JAMO-15 manifest.webmanifest 유효 (name·short_name·standalone·start_url·scope·ko·theme_color·아이콘 192/512/maskable 실물 확인)",
+             man_ok, json.dumps(man_info, ensure_ascii=False)[:280])
+    # sw.js safety
+    sw_ok = False; sw_info = {}
+    sw_path = repo_dir / "sw.js"
+    if sw_path.is_file():
+        sw_txt = sw_path.read_text(encoding="utf-8")
+        pre_urls = re.findall(r"'(\./[^']*)'", sw_txt)
+        sw_info = {"size": len(sw_txt), "precache": len(pre_urls),
+                   "guards": {"get_only": "req.method !== 'GET'" in sw_txt, "same_origin": "url.origin !== self.location.origin" in sw_txt,
+                              "cache_match": "cache.match(" in sw_txt, "version_cache": "CACHE_NAME" in sw_txt and "caches.delete" in sw_txt,
+                              "no_remote_urls": ("http://" not in sw_txt and "https://" not in sw_txt)}}
+        need = ["./index.html", "./vendor/qrcode-generator.1.4.4.js", "./vendor/jsqr.1.4.0.js", "./vendor/jspdf.2.5.1.umd.min.js",
+                "./vendor/fonts/inter-latin-wght-normal.woff2", "./manifest.webmanifest"]
+        sw_ok = all(g for g in sw_info["guards"].values()) and all(n in pre_urls for n in need) and len(pre_urls) >= 10
+    ck.check("JAMO-15 sw.js 안전 (same-origin GET 만 · cross-origin 미가로채기 · cache-first · 버전 캐시 정리 · 프리캐시 10개)",
+             sw_ok, json.dumps(sw_info, ensure_ascii=False)[:260])
+    ck.check("JAMO-15 PWA 아이콘 실물 (icon-192 · icon-512 · icon-maskable-512 PNG 크기 일치)",
+             _png_size(repo_dir / "icons/icon-192.png") == [192, 192]
+             and _png_size(repo_dir / "icons/icon-512.png") == [512, 512]
+             and _png_size(repo_dir / "icons/icon-maskable-512.png") == [512, 512],
+             "icons/ 3 PNG")
+    v58_hits = html_text.count("v5.8")
+    v57_hits = html_text.count("v5.7")
+    ck.check("v5.8 버전 통일 (index.html v5.7 문자열 0회 · v5.8 3곳 이상: 타이틀·헤더 배지·PDF 푸터)",
+             v57_hits == 0 and v58_hits >= 3 and "자모메이커 v5.8" in html_text,
+             f"v5.8={v58_hits} v5.7={v57_hits}")
+
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True, args=["--no-sandbox", "--disable-dev-shm-usage"])
         ctx = browser.new_context(viewport={"width": 1280, "height": 950}, accept_downloads=True)
@@ -439,9 +672,9 @@ def main():
         title = pg.title()
         ck.check("앱 로드 오류 0 (console.error/pageerror)", len(errs) == 0, str(errs[:3]))
         ck.check("JAMO-13 로드 콘솔 warning 0 (Tailwind Play CDN 프로덕션 경고 제거)", len(warns) == 0, str(warns[:3]))
-        ck.check("타이틀 버전 v5.7", "v5.7" in title, title)
-        ck.check("헤더 버전 배지 v5.7", pg.locator("header").inner_text().find("v5.7") >= 0 or
-                 pg.evaluate("document.body.innerText.includes('v5.7')"), "header badge")
+        ck.check("타이틀 버전 v5.8", "v5.8" in title, title)
+        ck.check("헤더 버전 배지 v5.8", pg.locator("header").inner_text().find("v5.8") >= 0 or
+                 pg.evaluate("document.body.innerText.includes('v5.8')"), "header badge")
 
         # ------------------------------------------------------------------
         print("[2] 기본 프리셋 자모 전수 존재 (JAMO-06)", flush=True)
@@ -941,8 +1174,302 @@ def main():
         ck.check("JAMO-13 오프라인(외부 요청 차단) 인라인 CSS 레이아웃 적용 (sticky header · hidden none · 1280 2단/320 1단 그리드 · rounded-2xl 16px · 규칙 ≥200)",
                  off_ok, json.dumps({"wide": off_wide, "narrow": off_narrow}, ensure_ascii=False)[:280])
 
+        # ------------------------------------------------------------------
+        # [8] JAMO-15 오프라인(외부 요청 100% 차단) 전체 동작 + JAMO-16 접근성 감사
+        # ------------------------------------------------------------------
+        print("[8] JAMO-15 오프라인(외부 요청 100% 차단) 전체 동작 + JAMO-16 접근성 감사", flush=True)
+        octx = browser.new_context(viewport={"width": 1280, "height": 950}, accept_downloads=True)
+        opg = octx.new_page()
+        oerrs, owarns, oext = [], [], []
+        opg.on("console", lambda m: oerrs.append(("offline.console.error", m.text[:300])) if m.type == "error" else None)
+        opg.on("console", lambda m: owarns.append(("offline.console.warning", m.text[:300])) if m.type == "warning" else None)
+        opg.on("pageerror", lambda e: oerrs.append(("offline.pageerror", str(e)[:400])))
+
+        def _abort_remote(route):
+            u = route.request.url
+            if u.startswith("file:") or u.startswith("data:") or u.startswith("blob:"):
+                route.continue_()
+            else:
+                oext.append(u)
+                route.abort()
+
+        opg.route("**/*", _abort_remote)
+        opg.goto(url, wait_until="load", timeout=60000)
+        opg.wait_for_timeout(900)
+
+        a11y_snaps = {}
+
+        def osnap(name):
+            opg.wait_for_timeout(200)
+            opg.evaluate("window.scrollTo(0, 0)")
+            opg.wait_for_timeout(60)
+            a11y_snaps[name] = opg.evaluate(A11Y_AUDIT_JS)
+
+        osnap("home")
+        off_boot = opg.evaluate("""() => ({
+          title: document.title,
+          qrcode: typeof window.qrcode, jsQR: typeof window.jsQR, jspdf: !!(window.jspdf && window.jspdf.jsPDF),
+          cssRules: (() => { const st = document.getElementById('tailwind-static'); return st && st.sheet ? st.sheet.cssRules.length : 0; })(),
+          fontFaces: [...document.fonts].map(f => f.family + ':' + f.status),
+          homeVisible: !document.getElementById('view-home').classList.contains('hidden')
+        })""")
+        report["offline_boot"] = off_boot
+        ck.check("JAMO-15 오프라인 부팅: 외부 요청 차단 상태에서 로드 · 로컬 라이브러리 3종(qrcode·jsQR·jsPDF) · 인라인 CSS · Inter 폰트",
+                 ("v5.8" in off_boot["title"]) and off_boot["qrcode"] == "function" and off_boot["jsQR"] == "function"
+                 and off_boot["jspdf"] is True and off_boot["cssRules"] >= 200 and off_boot["homeVisible"]
+                 and any(f.startswith("Inter:loaded") for f in off_boot["fontFaces"]) and len(oext) == 0,
+                 f"ext_blocked={len(oext)} boot={json.dumps(off_boot, ensure_ascii=False)[:240]}")
+
+        # --- 오프라인 투어: 홈 → 셋업(빈 이름 안내·QR) → 패드 → 미리보기 ---
+        opg.click("#btn-home-new")
+        opg.wait_for_timeout(300)
+        opg.evaluate("""() => { const inp = document.getElementById('setup-font-name'); inp.value = ''; inp.dispatchEvent(new Event('input')); document.getElementById('btn-wiz-next').click(); }""")
+        opg.wait_for_timeout(200)
+        empty_name = opg.evaluate("""() => { const inp = document.getElementById('setup-font-name'); const err = document.getElementById('wiz-name-error');
+          return { text: err.textContent, invalid: inp.getAttribute('aria-invalid'), describedBy: inp.getAttribute('aria-describedby'), role: err.getAttribute('role'), live: err.getAttribute('aria-live'), disabled: document.getElementById('btn-wiz-next').disabled }; }""")
+        report["empty_name_guidance"] = empty_name
+        osnap("setup_step1")
+        opg.fill("#setup-font-name", "OfflineVerify2026")
+        opg.locator("#setup-font-name").dispatch_event("input")
+        opg.wait_for_timeout(120)
+        opg.click("#btn-wiz-next"); opg.wait_for_timeout(220); osnap("setup_step2")
+        opg.click("#btn-wiz-next"); opg.wait_for_timeout(260); osnap("setup_step3")
+        opg.click("#btn-wiz-next"); opg.wait_for_timeout(260); osnap("setup_step4")
+        opg.click("#btn-apply-preset"); opg.wait_for_timeout(250)
+        try:
+            qr_paint = opg.evaluate("""() => { renderSetupSummary(); const c = document.getElementById('setup-cover-qr'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let dark = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 100) dark++; return dark; }""")
+        except Exception as exc:  # noqa: BLE001  (e.g. qrcode library missing → 정규 FAIL 로 보고)
+            qr_paint = 0
+            report["offline_qr_error"] = str(exc)[:200]
+        opg.click("#btn-start-tablet"); opg.wait_for_timeout(400); osnap("pad")
+        pad_v = opg.evaluate("() => ({ visible: !document.getElementById('view-pad').classList.contains('hidden'), label: document.getElementById('pad-current-label').textContent, seedButtons: document.querySelectorAll('#pad-seed-strip button').length, seedAria: (document.querySelector('#pad-seed-strip button[aria-current=\"true\"]') || {}).getAttribute ? document.querySelector('#pad-seed-strip button[aria-current=\"true\"]').getAttribute('aria-label') : null })")
+        report["offline_pad"] = pad_v
+        ck.check("JAMO-15 오프라인 홈·셋업 QR·패드: 새 프로젝트→프리셋→패드 진입 · 표지 QR 캔버스 렌더(픽셀>0) · 시드 스트립 존재",
+                 pad_v["visible"] and pad_v["seedButtons"] > 0 and qr_paint > 500 and bool(pad_v.get("seedAria")),
+                 f"pad={json.dumps(pad_v, ensure_ascii=False)[:200]} qrDark={qr_paint}")
+        opg.click("#btn-pad-to-export"); opg.wait_for_timeout(450); osnap("preview")
+
+        # --- 오프라인 11,172 TTF/OTF ---
+        opg.uncheck("#chk-subset-ksx"); opg.wait_for_timeout(100)
+        off_ttf_path, off_ttf_status = download_ttf(opg, out_dir, "verify_offline_full.jamo.ttf", "ttf")
+        off_otf_path, off_otf_status = download_ttf(opg, out_dir, "verify_offline_full.jamo.otf", "otf")
+
+        def _light_font(path):
+            raw_f = Path(path).read_bytes()
+            ft = TTFont(io.BytesIO(raw_f))
+            cm_n = len(ft.getBestCmap() or {})
+            ng = ft["maxp"].numGlyphs
+            ft.close()
+            return {"size": len(raw_f), "cmap": cm_n, "glyphs": ng}
+
+        off_ttf_info = _light_font(off_ttf_path)
+        off_otf_info = _light_font(off_otf_path)
+        report["offline_fonts"] = {"ttf": off_ttf_info, "otf": off_otf_info, "ttf_status": off_ttf_status, "otf_status": off_otf_status}
+        ck.check("JAMO-15 오프라인 11,172자 TTF/OTF 빌드: 11,331글리프 · cmap 11,330 · TTF>3MB · OTF>1MB",
+                 "11331글리프" in off_ttf_status and "11331글리프" in off_otf_status
+                 and off_ttf_info["glyphs"] == 11331 and off_ttf_info["cmap"] == 11330 and off_ttf_info["size"] > 3000000
+                 and off_otf_info["glyphs"] == 11331 and off_otf_info["cmap"] == 11330 and off_otf_info["size"] > 1000000,
+                 f"TTF={off_ttf_info} OTF={off_otf_info}")
+
+        # --- 오프라인 A4 PDF ---
+        try:
+            opg.evaluate("switchMode('pdf')")
+        except Exception as exc:  # noqa: BLE001  (v5.7 오프라인: qrcode 미정의 → 정규 FAIL)
+            report["offline_pdf_switch_error"] = str(exc)[:200]
+        opg.wait_for_timeout(500); osnap("pdf")
+        raw_pdf = b""; pdf_name = None
+        try:
+            with opg.expect_download(timeout=45000) as di_pdf:
+                opg.click("#btn-pdf-download")
+            dpdf = di_pdf.value
+            pdf_name = dpdf.suggested_filename
+            off_pdf_path = os.path.join(out_dir, "verify_offline_A4.pdf")
+            dpdf.save_as(off_pdf_path)
+            raw_pdf = Path(off_pdf_path).read_bytes()
+        except Exception as exc:  # noqa: BLE001  (jsPDF 미로드 → 다운로드 없음 → 정규 FAIL)
+            report["offline_pdf_error"] = str(exc)[:200]
+        pdf_page_cnt = len(re.findall(rb"/Type\s*/Page[^s]", raw_pdf))
+        report["offline_pdf"] = {"filename": pdf_name, "size": len(raw_pdf), "pages": pdf_page_cnt}
+        ck.check("JAMO-15 오프라인 A4 원고지 PDF 다운로드: jsPDF 생성 · %PDF 헤더 · 6쪽 · >300KB",
+                 raw_pdf[:5] == b"%PDF-" and pdf_page_cnt == 6 and len(raw_pdf) > 300000,
+                 f"{pdf_name} · {len(raw_pdf)} B · pages={pdf_page_cnt}")
+
+        # --- 오프라인 OMR 회전 샘플 스캔 ---
+        opg.evaluate("switchMode('scan')"); opg.wait_for_timeout(350); osnap("scan_empty")
+        opg.click("#btn-scan-demo"); opg.wait_for_timeout(6500); osnap("scan_demo")
+        off_scan = opg.evaluate("""() => ({ queue: state.scanQueue.map(it => ({ section: it.section, page: it.page, total: it.totalPages, rot: it.rotApplied, extracted: (it.extracted || []).length })), keys: Object.keys(state.scannedCanvases).length, jsQR: typeof window.jsQR })""")
+        report["offline_scan"] = off_scan
+        ck.check("JAMO-15 오프라인 OMR 회전 샘플: jsQR 로컬 동작 · 2장 자동 회전(180°/270°) · 36자 추출",
+                 off_scan["jsQR"] == "function" and len(off_scan["queue"]) == 2
+                 and all(it["extracted"] == 18 for it in off_scan["queue"])
+                 and sorted(it["rot"] for it in off_scan["queue"]) == [180, 270] and off_scan["keys"] == 36,
+                 json.dumps(off_scan, ensure_ascii=False)[:240])
+        opg.click("#btn-scan-to-export"); opg.wait_for_timeout(450)
+        off_scan_ttf, off_scan_status = download_ttf(opg, out_dir, "verify_offline_scan.jamo.ttf", "ttf")
+        ck.check("JAMO-15 오프라인 스캔 글리프 TTF 빌드 완료",
+                 "완료!" in off_scan_status and os.path.getsize(off_scan_ttf) > 50000,
+                 f"{off_scan_status} · {os.path.getsize(off_scan_ttf)} B")
+        ck.check("JAMO-15 오프라인 전체 실행: 외부 요청 시도 0건 · 콘솔 warning/error 0",
+                 len(oext) == 0 and len(oerrs) == 0 and len(owarns) == 0,
+                 f"ext_attempts={len(oext)} {oext[:2]} errs={oerrs[:2]} warns={owarns[:2]}")
+
+        # --- JAMO-16 접근성 집계 ---
+        a11y_agg = _a11y_aggregate(a11y_snaps)
+        report["a11y"] = {"summary": {k: len(v) for k, v in a11y_agg.items()}, "snapshots": list(a11y_snaps.keys()),
+                          "unlabeled": a11y_agg["unlabeled"][:6], "unlabeledInputs": a11y_agg["unlabeledInputs"][:6],
+                          "canvasNoName": a11y_agg["canvasNoName"][:6], "contrast": a11y_agg["contrast"][:8], "liveBad": a11y_agg["liveBad"]}
+        ck.check("JAMO-16 조작 요소 접근성 이름 누락 0 (6개 화면 " + str(len(a11y_snaps)) + "스냅샷)",
+                 len(a11y_agg["unlabeled"]) == 0, json.dumps(a11y_agg["unlabeled"][:3], ensure_ascii=False)[:220])
+        ck.check("JAMO-16 라벨 없는 입력 0 · role+aria-label 없는 캔버스 0 (장식 썸네일 aria-hidden 제외)",
+                 len(a11y_agg["unlabeledInputs"]) == 0 and len(a11y_agg["canvasNoName"]) == 0,
+                 json.dumps(a11y_agg["unlabeledInputs"][:3] + a11y_agg["canvasNoName"][:3], ensure_ascii=False)[:220])
+        ck.check("JAMO-16 WCAG AA 텍스트 대비 미달 0건 (본문 4.5:1 · 큰 글자 3:1)",
+                 len(a11y_agg["contrast"]) == 0, json.dumps(a11y_agg["contrast"][:4], ensure_ascii=False)[:240])
+        ck.check("JAMO-16 aria-live 상태 영역 (#toast · #build-status · #wiz-name-error role=alert)",
+                 len(a11y_agg["liveBad"]) == 0, f"bad={a11y_agg['liveBad']}")
+        ck.check("JAMO-16 빈 폰트 이름 안내 (aria-invalid=true · aria-describedby · role=alert · 다음 단계 비활성)",
+                 empty_name.get("text") == "폰트 이름을 입력해주세요." and empty_name.get("invalid") == "true"
+                 and empty_name.get("describedBy") == "wiz-name-error" and empty_name.get("role") == "alert"
+                 and empty_name.get("live") == "assertive" and empty_name.get("disabled") is True,
+                 json.dumps(empty_name, ensure_ascii=False))
+        focus_rules = opg.evaluate("""() => { const out = []; const walk = (list) => { for (const r of list) { if (r.cssRules) { try { walk(r.cssRules); } catch (e) {} } if (r.selectorText && /:focus-visible/.test(r.selectorText)) out.push(r.selectorText + ' -> ' + r.style.outlineStyle + ' ' + r.style.outlineWidth + ' ' + r.style.outlineColor); } }; for (const s of document.styleSheets) { try { walk(s.cssRules); } catch (e) {} } return out; }""")
+        opg.evaluate("switchMode('home'); document.body.focus();")
+        opg.wait_for_timeout(200)
+        tab1 = None
+        for _ in range(3):
+            opg.keyboard.press("Tab")
+            cand = opg.evaluate("""() => { const el = document.activeElement; if (!el || el === document.body) return null; const cs = getComputedStyle(el);
+              return { el: el.id || el.tagName, outlineStyle: cs.outlineStyle, outlineWidth: cs.outlineWidth, outlineColor: cs.outlineColor }; }""")
+            if cand:
+                tab1 = cand
+                break
+        report["a11y_focus"] = {"rules": focus_rules[:2], "tab": tab1}
+        ck.check("JAMO-16 키보드 포커스 표시: :focus-visible 3px 고대비 아웃라인 규칙 + Tab 포커스 실측",
+                 len(focus_rules) > 0 and tab1 is not None and tab1.get("outlineStyle") == "solid"
+                 and tab1.get("outlineWidth") == "3px" and tab1.get("outlineColor") == "rgb(29, 78, 216)",
+                 f"rules={focus_rules[:1]} tab={json.dumps(tab1)}")
+        octx.close()
+        errs.extend(oerrs); warns.extend(owarns)
+
+        # ------------------------------------------------------------------
+        # [9] JAMO-15 PWA: 로컬 HTTP 서빙 → 서비스워커 등록·프리캐시 → 오프라인 재접속
+        # ------------------------------------------------------------------
+        print("[9] JAMO-15 PWA 서비스워커 · 오프라인 재접속", flush=True)
+
+        class _QuietHandler(http.server.SimpleHTTPRequestHandler):
+            def log_message(self, fmt, *a):
+                pass
+
+        srv = None
+        try:
+            handler = functools.partial(_QuietHandler, directory=str(repo_dir))
+            srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+            port = srv.server_address[1]
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            pbase = f"http://127.0.0.1:{port}"
+            pctx = browser.new_context(viewport={"width": 1280, "height": 950})
+            ppg = pctx.new_page()
+            perr, pwarn = [], []
+            ppg.on("console", lambda m: perr.append(("pwa.console.error", m.text[:300])) if m.type == "error" else None)
+            ppg.on("console", lambda m: pwarn.append(("pwa.console.warning", m.text[:300])) if m.type == "warning" else None)
+            ppg.on("pageerror", lambda e: perr.append(("pwa.pageerror", str(e)[:300])))
+            ppg.goto(pbase + "/index.html", wait_until="load", timeout=60000)
+            ppg.wait_for_timeout(800)
+            sw_state = ppg.evaluate("""async () => { if (!('serviceWorker' in navigator)) return { active: false, scope: null, scriptURL: null }; const reg = await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(() => r(null), 5000))]); if (!reg) return { active: false, scope: null, scriptURL: null }; return { scope: reg.scope, active: !!(reg.active && reg.active.state === 'activated'), scriptURL: reg.active ? reg.active.scriptURL : null }; }""")
+            if sw_state.get("active") and not ppg.evaluate("!!(navigator.serviceWorker && navigator.serviceWorker.controller)"):
+                ppg.reload(wait_until="load", timeout=60000)
+                ppg.wait_for_timeout(700)
+            sw_ctl = ppg.evaluate("!!(navigator.serviceWorker && navigator.serviceWorker.controller)")
+            pwa_cache = ppg.evaluate("""async () => { if (typeof caches === 'undefined' || !caches.keys) return {}; const keys = await caches.keys(); const out = {}; for (const k of keys) { const c = await caches.open(k); const reqs = await c.keys(); out[k] = reqs.map(r => new URL(r.url).pathname); } return out; }""")
+            pwa_man = ppg.evaluate("""async () => { try { const link = document.querySelector('link[rel=\"manifest\"]'); if (!link) return null; const r = await fetch(link.href); if (!r.ok) return { status: r.status }; const j = await r.json(); return { status: r.status, name: j.name, display: j.display, start_url: j.start_url, icons: (j.icons || []).length }; } catch (e) { return null; } }""")
+            precache_lists = list(pwa_cache.values())
+            precache_ok = any(len(v) >= 10 and "/index.html" in v and any(p.startswith("/vendor/") for p in v) for v in precache_lists)
+            report["pwa"] = {"sw": sw_state, "controller": sw_ctl, "caches": {k: len(v) for k, v in pwa_cache.items()}, "manifest": pwa_man}
+            ck.check("JAMO-15 PWA 서비스워커 등록·활성·제어 + 프리캐시 10개(앱 셸·vendor 3종·폰트·아이콘)",
+                     sw_state.get("active") is True and sw_ctl and precache_ok,
+                     f"sw={json.dumps(sw_state)} ctl={sw_ctl} caches={ {k: len(v) for k, v in pwa_cache.items()} }")
+            ck.check("JAMO-15 PWA manifest 서빙(200) · standalone · 아이콘 3종",
+                     bool(pwa_man) and pwa_man.get("status") == 200 and pwa_man.get("display") == "standalone"
+                     and pwa_man.get("icons") == 3,
+                     json.dumps(pwa_man, ensure_ascii=False))
+            # 오프라인 재접속 — 서비스워커 캐시만으로 앱 셸 + 라이브러리 로드 → QR·11,172 TTF/OTF·PDF·OMR
+            pctx.set_offline(True)
+            pwa_reload_ok = True
+            try:
+                ppg.reload(wait_until="load", timeout=60000)
+            except Exception as exc:  # noqa: BLE001
+                pwa_reload_ok = False
+                report["pwa"]["reload_error"] = str(exc)[:200]
+            ppg.wait_for_timeout(700)
+            try:
+                pwa_boot = ppg.evaluate("""() => ({ title: document.title, fromSW: !!(navigator.serviceWorker && navigator.serviceWorker.controller), qrcode: typeof window.qrcode, jsQR: typeof window.jsQR, jspdf: !!(window.jspdf && window.jspdf.jsPDF), css: (() => { const st = document.getElementById('tailwind-static'); return st && st.sheet ? st.sheet.cssRules.length : 0; })(), interLoaded: (function(){ try { return [...document.fonts].some(f => f.family === 'Inter' && f.status === 'loaded'); } catch (e) { return false; } })(), homeVisible: !!(document.getElementById('view-home') && !document.getElementById('view-home').classList.contains('hidden')) })""")
+            except Exception as exc:  # noqa: BLE001  (오프라인 재접속 실패 → Chromium 오류 페이지)
+                pwa_boot = {"error": str(exc)[:160]}
+            pwa_flow = {}
+            if pwa_reload_ok and pwa_boot.get("fromSW"):
+              try:
+                pwa_flow = ppg.evaluate("""async () => {
+              const out = {};
+              document.getElementById('btn-home-new').click();
+              await new Promise(r => setTimeout(r, 250));
+              document.getElementById('setup-font-name').value = 'OfflinePWA';
+              document.getElementById('setup-font-name').dispatchEvent(new Event('input'));
+              await new Promise(r => setTimeout(r, 120));
+              for (let i = 0; i < 3; i++) { document.getElementById('btn-wiz-next').click(); await new Promise(r => setTimeout(r, 200)); }
+              document.getElementById('btn-apply-preset').click();
+              await new Promise(r => setTimeout(r, 200));
+              document.getElementById('btn-start-tablet').click();
+              await new Promise(r => setTimeout(r, 300));
+              document.getElementById('btn-pad-to-export').click();
+              await new Promise(r => setTimeout(r, 300));
+              renderSetupSummary();
+              { const c = document.getElementById('setup-cover-qr'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let dark = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 100) dark++; out.qrDarkPixels = dark; }
+              document.getElementById('chk-subset-ksx').checked = false;
+              document.getElementById('chk-format-ttf').click();
+              let blobInfo = null; const origDl = window.downloadBlob;
+              window.downloadBlob = (blob, name) => { blobInfo = { name, size: blob.size }; };
+              await buildAndDownloadFont();
+              out.ttf = Object.assign({ blob: blobInfo }, window.__jamomakerLastBuild || {});
+              document.getElementById('chk-format-otf').click();
+              await buildAndDownloadFont();
+              out.otf = Object.assign({}, window.__jamomakerLastBuild || {});
+              window.downloadBlob = origDl;
+              { const { jsPDF } = window.jspdf; const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+                const off = document.createElement('canvas'); off.width = 620; off.height = 877;
+                renderA4PageToCanvas(state.pdfPages[0], off); pdf.addPage(); pdf.addImage(off.toDataURL('image/jpeg', 0.88), 'JPEG', 0, 0, 210, 297);
+                out.pdfBytes = pdf.output('arraybuffer').byteLength; out.pdfPages = pdf.getNumberOfPages(); }
+              switchMode('scan'); await new Promise(r => setTimeout(r, 300));
+              document.getElementById('btn-scan-demo').click();
+              await new Promise(r => setTimeout(r, 6500));
+              out.scan = state.scanQueue.map(it => ({ section: it.section, page: it.page, total: it.totalPages, rot: it.rotApplied, extracted: (it.extracted || []).length }));
+              out.scanKeys = Object.keys(state.scannedCanvases).length;
+              return out;
+            }""")
+              except Exception as exc:  # noqa: BLE001  (예: jsPDF 미로드 → 정규 FAIL)
+                report["pwa"]["flow_error"] = str(exc)[:200]
+            report["pwa"]["offline_boot"] = pwa_boot
+            report["pwa"]["offline_flow"] = pwa_flow
+            pctx.set_offline(False)
+            pctx.close()
+            ck.check("JAMO-15 PWA 오프라인 재접속(캐시만): 앱 로드 · 라이브러리 3종 · Inter · QR · 11,172 TTF/OTF · PDF · OMR 스캔",
+                     pwa_reload_ok and pwa_boot.get("fromSW") and pwa_boot.get("qrcode") == "function"
+                     and pwa_boot.get("jsQR") == "function" and pwa_boot.get("jspdf") is True and pwa_boot.get("css", 0) >= 200
+                     and pwa_boot.get("interLoaded") and pwa_boot.get("homeVisible")
+                     and pwa_flow.get("qrDarkPixels", 0) > 500
+                     and pwa_flow.get("ttf", {}).get("glyphs") == 11331 and pwa_flow.get("ttf", {}).get("bytes", 0) > 3000000
+                     and pwa_flow.get("otf", {}).get("glyphs") == 11331 and pwa_flow.get("otf", {}).get("bytes", 0) > 1000000
+                     and pwa_flow.get("pdfBytes", 0) > 50000 and pwa_flow.get("pdfPages") == 2
+                     and len(pwa_flow.get("scan", [])) == 2 and pwa_flow.get("scanKeys") == 36,
+                     json.dumps({"boot": pwa_boot, "flow": {"qr": pwa_flow.get("qrDarkPixels"), "ttf": pwa_flow.get("ttf"), "otf": pwa_flow.get("otf"), "pdf": pwa_flow.get("pdfBytes"), "scan": pwa_flow.get("scan"), "scanKeys": pwa_flow.get("scanKeys")}}, ensure_ascii=False)[:420])
+            ck.check("JAMO-15 PWA 전체 실행(온라인 등록 + 오프라인 재접속) 콘솔 warning/error 0",
+                     len(perr) == 0 and len(pwarn) == 0, f"errs={perr[:2]} warns={pwarn[:2]}")
+            errs.extend(perr); warns.extend(pwarn)
+        finally:
+            if srv is not None:
+                srv.shutdown()
+
         ck.check("실행 중 콘솔/page 오류 0", len(errs) == 0, str(errs[:3]))
-        ck.check("JAMO-13 전체 실행 콘솔 warning 0 (데스크톱 빌드·스캔 + 390·320·844×390)", len(warns) == 0, str(warns[:3]))
+        ck.check("전체 실행 콘솔 warning 0 (데스크톱 빌드·스캔 + 390·320·844×390 + 오프라인 + PWA)", len(warns) == 0, str(warns[:3]))
         browser.close()
 
     report["checks"] = ck.results
