@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-jamomaker v5 자동 검증 하네스 (트랙 76 · v4 102체크 계승 + JAMO-15/16, v5.8)
+jamomaker v5 자동 검증 하네스 (트랙 80 · v4 102체크 계승 + JAMO-15/16/17/18, v5.9)
 =============================================================
 한 번의 명령으로 아래를 전부 검증한다.
 
   0. 정적: JAMO-13 인라인 Tailwind CSS · JAMO-15 외부 CDN 참조 0 · vendor/ 내장 4종(해시) ·
-     manifest.webmanifest · sw.js(안전 same-origin GET cache-first) · PWA 아이콘 · 버전 문자열 v5.8 통일
-  1. 앱 로드(콘솔 warning/error 0) + 버전 표기(v5.8)
+     manifest.webmanifest · sw.js(안전 same-origin GET cache-first) · PWA 아이콘 · 버전 문자열 v5.9 통일
+     + JAMO-17(sw.js waiting/message SKIP_WAITING · 페이지 하단 배너) · JAMO-18(작업 단계 내비 · 홈 최근 프로젝트 ·
+       스캔 아카이브 · 키보드 단축키) 정적 검사
+  1. 앱 로드(콘솔 warning/error 0) + 버전 표기(v5.9)
   2. 기본 프리셋 자모 전수 존재: 19초성 · 21중성 · 28종성(겹받침 포함) · 호환 자모 51자
   3. 11,172자 한글 음절: 분해→조합 라운드트립 + 글리프 비어있음 0 +
      "음절 윤곽 수 = 초성 + 중성 + 종성 윤곽 수" 성분 완전성 전수 검사
@@ -30,6 +32,11 @@ jamomaker v5 자동 검증 하네스 (트랙 76 · v4 102체크 계승 + JAMO-15
        캔버스 role/이름 · WCAG AA 대비 · aria-live · focus-visible 포커스 링 · 빈 이름 안내)
   9. JAMO-15 PWA: 로컬 HTTP 서빙 → 서비스워커 등록·활성·제어 · 프리캐시 10개 · manifest 200 ·
      오프라인 재접속(캐시만으로 로드 + QR + 11,172 TTF/OTF + PDF + OMR 스캔) 동작 · 콘솔 0
+ 9b. JAMO-17 서비스워커 업데이트 배너: 첫 방문 배너 없음 → sw.js r2 배포 시 waiting 대기·하단 배너 표시 →
+     [새로고침] 원클릭 SKIP_WAITING → controllerchange 리로드 · 옛 캐시 삭제 · 구버전 페이지 호환 · 320px 배너 레이아웃
+ 10. JAMO-18 실전 완주 QA: 홈 → 새 폰트(Enter) → 패드 실제 포인터 드로잉(Ctrl+Z·←/→) → 작업 단계 내비 →
+     A4 PDF → OMR 스캔(36자) → 미리보기(PNG/SVG) → .jamo.ttf/.jamo.otf 내보내기(Ctrl+Enter) →
+     재임포트(패드 획·시드·스캔 36키 복원) → 홈 최근 프로젝트 이어서 작업 → 새 프로젝트 잔재 0
 
 사용 예:
     python3 scripts/verify_jamomaker.py
@@ -48,8 +55,10 @@ import json
 import logging
 import os
 import re
+import shutil
 import struct
 import sys
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -649,11 +658,64 @@ def main():
              and _png_size(repo_dir / "icons/icon-512.png") == [512, 512]
              and _png_size(repo_dir / "icons/icon-maskable-512.png") == [512, 512],
              "icons/ 3 PNG")
+    v59_hits = html_text.count("v5.9")
     v58_hits = html_text.count("v5.8")
-    v57_hits = html_text.count("v5.7")
-    ck.check("v5.8 버전 통일 (index.html v5.7 문자열 0회 · v5.8 3곳 이상: 타이틀·헤더 배지·PDF 푸터)",
-             v57_hits == 0 and v58_hits >= 3 and "자모메이커 v5.8" in html_text,
-             f"v5.8={v58_hits} v5.7={v57_hits}")
+    sw_v59 = ("jamomaker-v5.9-static-r1" in sw_txt) if sw_path.is_file() else False
+    ck.check("v5.9 버전 통일 (index.html v5.8 문자열 0회 · v5.9 3곳 이상: 타이틀·헤더 배지·PDF 푸터 · sw.js CACHE_NAME v5.9)",
+             v58_hits == 0 and v59_hits >= 3 and "자모메이커 v5.9" in html_text and sw_v59,
+             f"v5.9={v59_hits} v5.8={v58_hits} sw_v59={sw_v59}")
+
+    # --- JAMO-17 (v5.9) 정적: waiting/SKIP_WAITING 서비스워커 + 하단 배너 ---
+    sw17 = {}
+    if sw_path.is_file():
+        sw_txt17 = sw_path.read_text(encoding="utf-8")
+        m_inst = re.search(r"addEventListener\(\s*'install'\s*,(.*?)\n\}\);", sw_txt17, re.S)
+        m_msg = re.search(r"addEventListener\(\s*'message'\s*,(.*?)\n\}\);", sw_txt17, re.S)
+        inst_body = m_inst.group(1) if m_inst else ""
+        msg_body = m_msg.group(1) if m_msg else ""
+        sw17 = {
+            "install_guarded_skip": ("self.skipWaiting()" in inst_body) and ("replies.some(Boolean)" in inst_body)
+                                    and inst_body.count("skipWaiting") == 1,
+            "ping_fallback": ("SW_UPDATE_PING" in sw_txt17) and ("SW_UPDATE_UI_READY" in sw_txt17)
+                            and ("UPDATE_UI_PING_TIMEOUT_MS" in sw_txt17),
+            "message_skip_waiting": ("'SKIP_WAITING'" in msg_body) and ("self.skipWaiting()" in msg_body),
+            "no_auto_skip_on_install": not re.search(r"event\.waitUntil\([^;]*self\.skipWaiting\(\)\s*;\s*\}" , inst_body or ""),
+        }
+    ck.check("JAMO-17 sw.js 새 버전 대기·메시지: install 은 배너 응답이 없을 때만 skipWaiting(ping 폴백) · message 'SKIP_WAITING' → skipWaiting() · CACHE_NAME v5.9",
+             all(sw17.get(k) for k in ("install_guarded_skip", "ping_fallback", "message_skip_waiting")),
+             json.dumps(sw17, ensure_ascii=False)[:260])
+    page17 = {
+        "banner": 'id="sw-update-banner"' in html_text,
+        "text": "새 버전이 준비됐어요" in html_text,
+        "reload_btn": ('id="btn-sw-update-reload"' in html_text) and (">새로고침</button>" in html_text),
+        "dismiss_btn": ('id="btn-sw-update-dismiss"' in html_text) and ('aria-label="새 버전 알림 닫기"' in html_text),
+        "skip_message": ("SKIP_WAITING" in html_text) and ("waiting.postMessage" in html_text),
+        "controllerchange_reload": ("controllerchange" in html_text) and ("location.reload()" in html_text),
+        "updatefound": "updatefound" in html_text,
+        "waiting_check": ("reg.waiting" in html_text) and ("navigator.serviceWorker.controller" in html_text),
+        "ping_reply": ("SW_UPDATE_PING" in html_text) and ("SW_UPDATE_UI_READY" in html_text),
+        "protocol_guard": "/^https?:$/.test(location.protocol)" in html_text,
+    }
+    ck.check("JAMO-17 index.html 새 버전 배너 정적: #sw-update-banner · '새 버전이 준비됐어요' · [새로고침]·닫기 버튼 · SKIP_WAITING postMessage · controllerchange 리로드 · updatefound/https 가드",
+             all(page17.values()), json.dumps(page17, ensure_ascii=False)[:260])
+
+    # --- JAMO-18 (v5.9) 정적: 작업 단계 내비 · 홈 최근 프로젝트 · 스캔 아카이브 · 키보드 단축키 ---
+    page18 = {
+        "workflow_nav": ('id="workflow-nav"' in html_text) and all(f'data-wf="{w}"' in html_text for w in ("pad", "pdf", "scan", "preview")),
+        "workflow_css": (".wf-tab" in html_text) and (".wf-tab.active" in html_text),
+        "home_recent": ('id="home-recent"' in html_text) and ('id="home-recent-list"' in html_text)
+                       and ("function renderHomeProjects" in html_text) and ("resumeSavedProject" in html_text),
+        "scanned_archive": ("serializeScannedArchive" in html_text) and ("decodeScannedArchive" in html_text)
+                           and ("applyProjectArchive" in html_text) and ("payload.scanned" in html_text),
+        "reset_new_project": ("state.strokes = {}; state.seedStrokes = {}; state.scannedCanvases = {};" in html_text),
+        "reset_import": ("state.scanQueue = [];\n      state.selectedScanIdx = -1;" in html_text),
+        "shortcut_keys": ("e.code === 'KeyZ'" in html_text)
+                         and ("document.getElementById('setup-font-name').addEventListener('keydown'" in html_text)
+                         and ("document.getElementById('preview-text').addEventListener('keydown'" in html_text),
+        "shortcut_hint": 'id="preview-shortcut-help"' in html_text,
+    }
+    ck.check("JAMO-18 정적: 작업 단계 내비(#workflow-nav 4탭) · 홈 최근 프로젝트 이어서 작업 · 스캔 아카이브(scanned) · 프로젝트 초기화 · 키보드 단축키(Enter·Ctrl+Enter·KeyZ)와 힌트",
+             all(page18.values()), json.dumps(page18, ensure_ascii=False)[:300])
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True, args=["--no-sandbox", "--disable-dev-shm-usage"])
@@ -672,9 +734,9 @@ def main():
         title = pg.title()
         ck.check("앱 로드 오류 0 (console.error/pageerror)", len(errs) == 0, str(errs[:3]))
         ck.check("JAMO-13 로드 콘솔 warning 0 (Tailwind Play CDN 프로덕션 경고 제거)", len(warns) == 0, str(warns[:3]))
-        ck.check("타이틀 버전 v5.8", "v5.8" in title, title)
-        ck.check("헤더 버전 배지 v5.8", pg.locator("header").inner_text().find("v5.8") >= 0 or
-                 pg.evaluate("document.body.innerText.includes('v5.8')"), "header badge")
+        ck.check("타이틀 버전 v5.9", "v5.9" in title, title)
+        ck.check("헤더 버전 배지 v5.9", pg.locator("header").inner_text().find("v5.9") >= 0 or
+                 pg.evaluate("document.body.innerText.includes('v5.9')"), "header badge")
 
         # ------------------------------------------------------------------
         print("[2] 기본 프리셋 자모 전수 존재 (JAMO-06)", flush=True)
@@ -1215,7 +1277,7 @@ def main():
         })""")
         report["offline_boot"] = off_boot
         ck.check("JAMO-15 오프라인 부팅: 외부 요청 차단 상태에서 로드 · 로컬 라이브러리 3종(qrcode·jsQR·jsPDF) · 인라인 CSS · Inter 폰트",
-                 ("v5.8" in off_boot["title"]) and off_boot["qrcode"] == "function" and off_boot["jsQR"] == "function"
+                 ("v5.9" in off_boot["title"]) and off_boot["qrcode"] == "function" and off_boot["jsQR"] == "function"
                  and off_boot["jspdf"] is True and off_boot["cssRules"] >= 200 and off_boot["homeVisible"]
                  and any(f.startswith("Inter:loaded") for f in off_boot["fontFaces"]) and len(oext) == 0,
                  f"ext_blocked={len(oext)} boot={json.dumps(off_boot, ensure_ascii=False)[:240]}")
@@ -1468,8 +1530,530 @@ def main():
             if srv is not None:
                 srv.shutdown()
 
+        # ------------------------------------------------------------------
+        # [9b] JAMO-17 (v5.9): 서비스워커 새 버전 waiting → 하단 배너 → 원클릭 SKIP_WAITING + 리로드
+        # ------------------------------------------------------------------
+        print("[9b] JAMO-17 서비스워커 업데이트 배너 (임시 사본에서 sw.js r2 배포 → waiting → 배너 → 새로고침)", flush=True)
+        pwa_tmp_root = Path(tempfile.mkdtemp(prefix="jamo_v59_pwa_"))
+        srv17 = None
+        srv17_legacy = None
+        try:
+            site17 = pwa_tmp_root / "site"
+            shutil.copytree(repo_dir, site17, ignore=shutil.ignore_patterns(".git", "verify_out", "scripts", "__pycache__"))
+
+            class _NoCacheHandler(http.server.SimpleHTTPRequestHandler):
+                def log_message(self, fmt, *a):
+                    pass
+
+                def end_headers(self):
+                    self.send_header("Cache-Control", "no-cache, max-age=0")
+                    super().end_headers()
+
+            srv17 = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(_NoCacheHandler, directory=str(site17)))
+            port17 = srv17.server_address[1]
+            threading.Thread(target=srv17.serve_forever, daemon=True).start()
+            base17 = f"http://127.0.0.1:{port17}"
+
+            def _poll17(fn, timeout=8.0, interval=0.15):
+                t_end = time.time() + timeout
+                val = None
+                while time.time() < t_end:
+                    try:
+                        val = fn()
+                        if val:
+                            return val
+                    except Exception:  # noqa: BLE001  (리로드 중 실행 컨텍스트 파괴 등)
+                        pass
+                    time.sleep(interval)
+                return None
+
+            uctx = browser.new_context(viewport={"width": 1280, "height": 950})
+            upg = uctx.new_page()
+            uerr, uwarn = [], []
+            upg.on("console", lambda m: uerr.append(("jamo17.console.error", m.text[:300])) if m.type == "error" else None)
+            upg.on("console", lambda m: uwarn.append(("jamo17.console.warning", m.text[:300])) if m.type == "warning" else None)
+            upg.on("pageerror", lambda e: uerr.append(("jamo17.pageerror", str(e)[:300])))
+            upg.goto(base17 + "/index.html", wait_until="load", timeout=60000)
+
+            first17 = _poll17(lambda: upg.evaluate(r"""async () => {
+              const reg = await navigator.serviceWorker.getRegistration();
+              if (!reg || !reg.active || reg.active.state !== 'activated') return null;
+              const keys = (await caches.keys()).sort();
+              let count = 0;
+              if (keys.length) { const c = await caches.open(keys[0]); count = (await c.keys()).length; }
+              return { active: reg.active.state, ctl: !!navigator.serviceWorker.controller, keys, count, waiting: !!reg.waiting };
+            }"""))
+            upg.wait_for_timeout(800)
+            first17_banner_hidden = upg.evaluate("() => { const b = document.getElementById('sw-update-banner'); return b ? b.classList.contains('hidden') : null; }")
+            report["jamo17_first"] = {"sw": first17, "bannerHidden": first17_banner_hidden}
+            ck.check("JAMO-17 첫 방문(v5.9 r1): SW 활성·제어·프리캐시 10개 · 첫 설치에는 배너를 띄우지 않음",
+                     bool(first17) and first17.get("ctl") is True and first17.get("count", 0) >= 10
+                     and first17.get("keys") == ["jamomaker-v5.9-static-r1"] and first17.get("waiting") is False
+                     and first17_banner_hidden is True,
+                     json.dumps(report["jamo17_first"], ensure_ascii=False)[:280])
+
+            # 배포 시뮬레이션 — 서버 사본의 sw.js 를 r2 로 교체한다 (저장소 원본 무수정)
+            sw_src17 = (site17 / "sw.js").read_text(encoding="utf-8")
+            sw_r2_17 = sw_src17.replace("'jamomaker-v5.9-static-r1'", "'jamomaker-v5.9-static-r2'") + "\n// JAMO-17 verify: r2 update\n"
+            (site17 / "sw.js").write_text(sw_r2_17, encoding="utf-8")
+            upg.evaluate("async () => { const reg = await navigator.serviceWorker.getRegistration(); await reg.update(); return true; }")
+
+            wait17 = _poll17(lambda: upg.evaluate(r"""async () => {
+              const reg = await navigator.serviceWorker.getRegistration();
+              const b = document.getElementById('sw-update-banner');
+              if (!b) return null;
+              const hidden = b.classList.contains('hidden');
+              if (!reg.waiting || hidden) return null;
+              const btn = document.getElementById('btn-sw-update-reload');
+              const dis = document.getElementById('btn-sw-update-dismiss');
+              const region = document.querySelector('#sw-update-banner [role=region]');
+              return { waiting: true, state: reg.waiting.state, activeState: reg.active && reg.active.state,
+                       text: document.getElementById('sw-update-text').textContent,
+                       btn: btn ? btn.textContent : null,
+                       dismissAria: dis ? dis.getAttribute('aria-label') : null,
+                       region: region ? region.getAttribute('aria-label') : null };
+            }"""))
+            upg.wait_for_timeout(1400)
+            still17 = upg.evaluate(r"""async () => {
+              const reg = await navigator.serviceWorker.getRegistration();
+              const keys = (await caches.keys()).sort();
+              const b = document.getElementById('sw-update-banner');
+              return { waiting: !!reg.waiting, bannerHidden: b ? b.classList.contains('hidden') : null, keys };
+            }""")
+            banner_a11y = upg.evaluate(A11Y_AUDIT_JS)
+            report["jamo17_waiting"] = {"banner": wait17, "after1_4s": still17,
+                                        "a11y": {"unlabeled": banner_a11y["unlabeled"], "contrast": banner_a11y["contrast"]}}
+            ck.check("JAMO-17 새 버전 설치→waiting: 자동 활성화하지 않고 대기 · 하단 배너('새 버전이 준비됐어요' · [새로고침] · 닫기 aria-label) 표시 · 배너 접근성(이름·대비) 0건",
+                     bool(wait17) and wait17.get("state") == "installed" and wait17.get("activeState") == "activated"
+                     and wait17.get("text") == "새 버전이 준비됐어요" and wait17.get("btn") == "새로고침"
+                     and wait17.get("dismissAria") == "새 버전 알림 닫기" and wait17.get("region") == "새 버전 알림"
+                     and still17.get("waiting") is True and still17.get("bannerHidden") is False
+                     and len(banner_a11y["unlabeled"]) == 0 and len(banner_a11y["contrast"]) == 0,
+                     json.dumps({"banner": wait17, "after1_4s": still17,
+                                 "a11yBad": len(banner_a11y["unlabeled"]) + len(banner_a11y["contrast"])}, ensure_ascii=False)[:400])
+
+            # 원클릭: [새로고침] → SKIP_WAITING → 새 SW 활성화(controllerchange) → 리로드
+            reloaded17 = None
+            after17 = None
+            after17_js = r"""async () => {
+              const reg = await navigator.serviceWorker.getRegistration();
+              if (!reg || !reg.active || reg.active.state !== 'activated') return null;
+              if (reg.waiting || reg.installing) return null;
+              const keys = (await caches.keys()).sort();
+              if (keys.indexOf('jamomaker-v5.9-static-r1') >= 0) return null;
+              if (keys.indexOf('jamomaker-v5.9-static-r2') < 0) return null;
+              const b = document.getElementById('sw-update-banner');
+              return { active: reg.active.state, waiting: false, ctl: !!navigator.serviceWorker.controller, keys,
+                       bannerHidden: b ? b.classList.contains('hidden') : null,
+                       markerGone: window.__jamo17Marker === undefined };
+            }"""
+            if wait17 and upg.locator("#btn-sw-update-reload").count() > 0:
+                upg.evaluate("window.__jamo17Marker = 'before-reload'")
+                upg.click("#btn-sw-update-reload")
+
+                def _jamo17_reloaded():
+                    v = upg.evaluate("() => ({ marker: window.__jamo17Marker === undefined ? null : 'present' })")
+                    return True if v.get("marker") is None else None
+
+                reloaded17 = _poll17(_jamo17_reloaded, timeout=8.0)
+                upg.wait_for_timeout(700)
+                after17 = _poll17(lambda: upg.evaluate(after17_js))
+            report["jamo17_after"] = {"reloaded": bool(reloaded17), "state": after17,
+                                      "console": {"errs": uerr[:3], "warns": uwarn[:3]}}
+            ck.check("JAMO-17 [새로고침] 원클릭: SKIP_WAITING → 새 SW 활성 → controllerchange 리로드 · 옛 캐시(r1) 삭제·r2만 유지 · 배너 숨김 · 콘솔 0",
+                     bool(reloaded17) and bool(after17) and after17.get("markerGone") is True
+                     and after17.get("bannerHidden") is True and after17.get("ctl") is True
+                     and after17.get("keys") == ["jamomaker-v5.9-static-r2"]
+                     and len(uerr) == 0 and len(uwarn) == 0,
+                     json.dumps(report["jamo17_after"], ensure_ascii=False)[:400])
+
+            # 구버전 페이지(배너 응답 없음) 호환: 새 워커가 ping 타임아웃(600ms) 뒤 자동 skipWaiting
+            legacy_dir = pwa_tmp_root / "legacy"
+            legacy_dir.mkdir()
+            shutil.copy(site17 / "manifest.webmanifest", legacy_dir / "manifest.webmanifest")
+            shutil.copytree(site17 / "vendor", legacy_dir / "vendor")
+            shutil.copytree(site17 / "icons", legacy_dir / "icons")
+            (legacy_dir / "sw.js").write_text(sw_src17, encoding="utf-8")
+            (legacy_dir / "index.html").write_text(
+                "<!doctype html><html lang=\"ko\"><head><meta charset=\"utf-8\"><title>legacy</title></head><body><h1>legacy page</h1>"
+                "<script>if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js', { scope: './' }); }</script></body></html>",
+                encoding="utf-8")
+            srv17_legacy = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(_NoCacheHandler, directory=str(legacy_dir)))
+            port_l = srv17_legacy.server_address[1]
+            threading.Thread(target=srv17_legacy.serve_forever, daemon=True).start()
+            lctx = browser.new_context()
+            lpg = lctx.new_page()
+            lerr, lwarn = [], []
+            lpg.on("console", lambda m: lerr.append(m.text[:200]) if m.type == "error" else None)
+            lpg.on("console", lambda m: lwarn.append(m.text[:200]) if m.type == "warning" else None)
+            lpg.goto(f"http://127.0.0.1:{port_l}/index.html", wait_until="load", timeout=60000)
+            l_first = _poll17(lambda: lpg.evaluate(r"""async () => {
+              const reg = await navigator.serviceWorker.getRegistration();
+              if (!reg || !reg.active || reg.active.state !== 'activated') return null;
+              return { keys: (await caches.keys()).sort(), ctl: !!navigator.serviceWorker.controller };
+            }"""))
+            (legacy_dir / "sw.js").write_text(sw_r2_17, encoding="utf-8")
+            lpg.evaluate("async () => { const reg = await navigator.serviceWorker.getRegistration(); await reg.update(); return true; }")
+            t_leg = time.time()
+            l_after = _poll17(lambda: lpg.evaluate(r"""async () => {
+              const reg = await navigator.serviceWorker.getRegistration();
+              if (reg.installing || reg.waiting) return null;
+              if (!reg.active || reg.active.state !== 'activated') return null;
+              const keys = (await caches.keys()).sort();
+              if (keys.indexOf('jamomaker-v5.9-static-r2') < 0) return null;
+              if (keys.indexOf('jamomaker-v5.9-static-r1') >= 0) return null;
+              return { keys, ctl: !!navigator.serviceWorker.controller };
+            }"""), timeout=8.0)
+            leg_secs = round(time.time() - t_leg, 2)
+            lctx.close()
+            report["jamo17_legacy"] = {"first": l_first, "after": l_after, "secs": leg_secs,
+                                       "console": {"errs": lerr[:2], "warns": lwarn[:2]}}
+            ck.check("JAMO-17 구버전 페이지 호환: 배너 응답이 없는 페이지에서는 새 워커가 자동 skipWaiting(대기 없이 약 2초 내) → r2 활성·r1 삭제",
+                     bool(l_first) and bool(l_after) and l_after.get("ctl") is True
+                     and len(lerr) == 0 and len(lwarn) == 0,
+                     json.dumps(report["jamo17_legacy"], ensure_ascii=False)[:280])
+
+            # 320×568 배너 레이아웃 (배너를 보이게 한 뒤 모바일 감사 규칙 그대로)
+            upg.set_viewport_size({"width": 320, "height": 568})
+            upg.wait_for_timeout(250)
+            box320 = None
+            mob320 = None
+            if upg.locator("#sw-update-banner").count() > 0:
+                upg.evaluate("document.getElementById('sw-update-banner').classList.remove('hidden')")
+                upg.wait_for_timeout(120)
+                box320 = upg.evaluate(r"""() => {
+                  const b = document.getElementById('sw-update-banner').getBoundingClientRect();
+                  const rb = document.getElementById('btn-sw-update-reload').getBoundingClientRect();
+                  const db = document.getElementById('btn-sw-update-dismiss').getBoundingClientRect();
+                  return { vw: window.innerWidth, overflowX: document.documentElement.scrollWidth - window.innerWidth,
+                           banner: { left: Math.round(b.left), right: Math.round(b.right), w: Math.round(b.width), h: Math.round(b.height) },
+                           reload: { w: Math.round(rb.width), h: Math.round(rb.height) }, dismiss: { w: Math.round(db.width), h: Math.round(db.height) } };
+                }""")
+                mob320 = upg.evaluate(MOBILE_AUDIT_JS)
+            report["jamo17_banner320"] = None if box320 is None else {
+                "box": box320, "offenders": len(mob320["offenders"]), "clipped": len(mob320["clippedButtons"]),
+                "tiny": len(mob320["tinyTargets"]), "wrapped": len(mob320["wrappedShortButtons"])}
+            ck.check("JAMO-17 배너 320×568 레이아웃: 가로 오버플로우 0 · 화면 밖/잘림 0 · 새로고침·닫기 버튼 ≥28px",
+                     box320 is not None and box320["overflowX"] <= 0 and 0 <= box320["banner"]["left"] and box320["banner"]["right"] <= 320
+                     and box320["reload"]["h"] >= 28 and box320["dismiss"]["h"] >= 28 and box320["dismiss"]["w"] >= 28
+                     and len(mob320["offenders"]) == 0 and len(mob320["clippedButtons"]) == 0 and len(mob320["tinyTargets"]) == 0,
+                     json.dumps(report["jamo17_banner320"], ensure_ascii=False)[:320])
+            uctx.close()
+            errs.extend(uerr); warns.extend(uwarn)
+        finally:
+            for _s in (srv17, srv17_legacy):
+                if _s is not None:
+                    try:
+                        _s.shutdown()
+                    except Exception:  # noqa: BLE001
+                        pass
+            shutil.rmtree(pwa_tmp_root, ignore_errors=True)
+
+        # ------------------------------------------------------------------
+        # [10] JAMO-18 (v5.9): 실전 사용자 여정 완주 QA
+        #   홈 → 새 폰트(Enter) → 패드 실제 포인터 드로잉(Ctrl+Z·←/→) → 작업 단계 내비 → A4 PDF →
+        #   OMR 스캔(36자) → 미리보기(PNG/SVG) → .jamo.ttf/.jamo.otf 내보내기(Ctrl+Enter) → 재임포트 →
+        #   홈 최근 프로젝트 이어서 작업 → 새 프로젝트 잔재 0 → 스캔 없는 아카이브 재임포트 시 스캔 초기화
+        # ------------------------------------------------------------------
+        print("[10] JAMO-18 실전 사용자 여정 완주 (실제 포인터 드로잉 · 키보드 · PDF · OMR · 내보내기 · 재임포트)", flush=True)
+        jctx = browser.new_context(viewport={"width": 1280, "height": 950}, accept_downloads=True)
+        jpg = jctx.new_page()
+        jerr, jwarn = [], []
+        jpg.on("console", lambda m: jerr.append(("journey.console.error", m.text[:300])) if m.type == "error" else None)
+        jpg.on("console", lambda m: jwarn.append(("journey.console.warning", m.text[:300])) if m.type == "warning" else None)
+        jpg.on("pageerror", lambda e: jerr.append(("journey.pageerror", str(e)[:300])))
+        jpg.goto(url, wait_until="load", timeout=60000)
+        jpg.wait_for_timeout(900)
+        journey = {}
+
+        # --- J1: 홈 → 새 폰트(키보드 Enter) → 4단계 → 패드 ---
+        jpg.click("#btn-home-new"); jpg.wait_for_timeout(280)
+        jpg.fill("#setup-font-name", "Journey2026")
+        jpg.locator("#setup-font-name").dispatch_event("input"); jpg.wait_for_timeout(120)
+        jpg.press("#setup-font-name", "Enter"); jpg.wait_for_timeout(260)
+        after_enter = jpg.evaluate("state.wizardStep")
+        for _ in range(3):
+            if jpg.locator("#btn-wiz-next").is_visible():
+                jpg.click("#btn-wiz-next"); jpg.wait_for_timeout(200)
+        step4 = jpg.evaluate("() => ({ step: state.wizardStep, fontName: state.fontName, pages: state.pdfPages.length })")
+        jpg.click("#btn-start-tablet"); jpg.wait_for_timeout(420)
+        pad0 = jpg.evaluate(r"""() => ({ mode: state.mode, ch: state.selectedChar, queueLen: getPadSeedQueue().length,
+          progress: document.getElementById('pad-seed-progress').textContent,
+          badge: document.getElementById('badge-completion').textContent,
+          navHidden: (() => { const n = document.getElementById('workflow-nav'); return n ? n.classList.contains('hidden') : null; })(),
+          navActive: (() => { const a = document.querySelector('#workflow-nav .wf-tab[aria-current="step"]'); return a ? a.dataset.wf : null; })() }) """)
+        journey["j1"] = {"afterEnter": after_enter, "step4": step4, "pad": pad0}
+        ck.check("JAMO-18 J1 홈→새 폰트: 이름 입력 후 Enter 로 2/4단계 이동 · 4단계(6쪽 PDF 계획) → 패드 진입 · 진행 0/317 · 작업 단계 내비 표시(패드 활성)",
+                 after_enter == 2 and step4["step"] == 4 and step4["fontName"] == "Journey2026" and step4["pages"] == 6
+                 and pad0["mode"] == "pad" and pad0["queueLen"] == 317 and pad0["badge"].startswith("0 /")
+                 and pad0["navHidden"] is False and pad0["navActive"] == "pad",
+                 json.dumps(journey["j1"], ensure_ascii=False)[:320])
+
+        # --- J2: 패드 실제 포인터 드로잉 + Ctrl+Z · 실행 취소 · ←/→ ---
+        jbox = jpg.locator("#draw-canvas").bounding_box()
+        JW, JH = jbox["width"], jbox["height"]
+
+        def _jstroke(pts):
+            jpg.mouse.move(jbox["x"] + pts[0][0] * JW, jbox["y"] + pts[0][1] * JH)
+            jpg.mouse.down()
+            for (px, py) in pts[1:]:
+                jpg.mouse.move(jbox["x"] + px * JW, jbox["y"] + py * JH, steps=5)
+            jpg.mouse.up()
+            jpg.wait_for_timeout(110)
+
+        _jstroke([(0.10, 0.16), (0.32, 0.16), (0.32, 0.56), (0.10, 0.56), (0.10, 0.16)])
+        _jstroke([(0.64, 0.10), (0.64, 0.88)])
+        _jstroke([(0.72, 0.30), (0.86, 0.30)])
+        drawn = jpg.evaluate(r"""() => { const ch = state.selectedChar; const c = document.getElementById('draw-canvas');
+          const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let dark = 0;
+          for (let i = 0; i < d.length; i += 4) if (d[i] < 60) dark++;
+          return { ch, seedLen: (state.seedStrokes[ch] || []).length, strokeKeys: Object.keys(state.strokes).sort(),
+                   badge: document.getElementById('badge-completion').textContent, dark }; }""")
+        jpg.keyboard.press("Control+z"); jpg.wait_for_timeout(170)
+        after_ctrlz = jpg.evaluate("() => ({ ch: state.selectedChar, seedLen: (state.seedStrokes[state.selectedChar] || []).length })")
+        _jstroke([(0.72, 0.30), (0.86, 0.30)])
+        jpg.click("#btn-pad-undo"); jpg.wait_for_timeout(150)
+        after_undo_btn = jpg.evaluate("() => ({ seedLen: (state.seedStrokes[state.selectedChar] || []).length })")
+        ch_before = jpg.evaluate("state.selectedChar")
+        jpg.keyboard.press("ArrowRight"); jpg.wait_for_timeout(150)
+        ch_right = jpg.evaluate("() => ({ ch: state.selectedChar, idx: state.seedQueueIdx })")
+        jpg.keyboard.press("ArrowLeft"); jpg.wait_for_timeout(150)
+        ch_back = jpg.evaluate("() => ({ ch: state.selectedChar, idx: state.seedQueueIdx })")
+        journey["j2"] = {"drawn": drawn, "afterCtrlZ": after_ctrlz, "afterUndoBtn": after_undo_btn,
+                         "chBefore": ch_before, "right": ch_right, "back": ch_back}
+        ck.check("JAMO-18 J2 패드 실제 드로잉(포인터): 3획 기록·자모/중성 분리·캔버스 잉크>0 · Ctrl+Z 1획 취소 · 실행 취소 버튼 · ←/→ 글자 이동",
+                 drawn["seedLen"] == 3 and len(drawn["strokeKeys"]) >= 2 and drawn["dark"] > 2000
+                 and drawn["badge"].startswith("1 /") and after_ctrlz["seedLen"] == 2 and after_undo_btn["seedLen"] == 2
+                 and ch_right["idx"] == 1 and ch_back["idx"] == 0 and ch_back["ch"] == ch_before,
+                 json.dumps(journey["j2"], ensure_ascii=False)[:360])
+
+        # --- J3: 작업 단계 내비(미리보기→패드→PDF→스캔→미리보기) · A4 PDF · OMR 스캔 ---
+        def _jnav(mode):
+            sel = f"#workflow-nav .wf-tab[data-wf='{mode}']"
+            if jpg.locator(sel).count() > 0:
+                jpg.click(sel)
+            elif mode == "preview" and jpg.evaluate("state.mode") == "pad":
+                jpg.click("#btn-pad-to-export")
+            else:
+                jpg.evaluate(f"switchMode('{mode}')")
+            jpg.wait_for_timeout(420)
+
+        _jnav("preview")
+        prev0 = jpg.evaluate("""() => ({ mode: state.mode, navActive: (() => { const a = document.querySelector('#workflow-nav .wf-tab[aria-current=\"step\"]'); return a ? a.dataset.wf : null; })() })""")
+        _jnav("pad")
+        pad_back = jpg.evaluate("""() => ({ mode: state.mode, ch: state.selectedChar, seedLen: (state.seedStrokes[state.selectedChar] || []).length })""")
+        _jnav("pdf")
+        pdf_view = jpg.evaluate(r"""() => ({ mode: state.mode, pages: state.pdfPages.length,
+          list: document.querySelectorAll('#pdf-page-list button').length,
+          navActive: (() => { const a = document.querySelector('#workflow-nav .wf-tab[aria-current="step"]'); return a ? a.dataset.wf : null; })() })""")
+        with jpg.expect_download(timeout=60000) as di_jpdf:
+            jpg.click("#btn-pdf-download")
+        jpdf = di_jpdf.value
+        jpdf_path = os.path.join(out_dir, "journey_A4.pdf")
+        jpdf.save_as(jpdf_path)
+        jpdf_raw = Path(jpdf_path).read_bytes()
+        jpdf_pages = len(re.findall(rb"/Type\s*/Page[^s]", jpdf_raw))
+        jpg.click("#btn-pdf-to-scan"); jpg.wait_for_timeout(420)
+        jpg.click("#btn-scan-demo"); jpg.wait_for_timeout(6500)
+        scan_j = jpg.evaluate(r"""() => ({ mode: state.mode,
+          queue: state.scanQueue.map(it => ({ section: it.section, page: it.page, rot: it.rotApplied, extracted: (it.extracted || []).length })),
+          keys: Object.keys(state.scannedCanvases).length,
+          navActive: (() => { const a = document.querySelector('#workflow-nav .wf-tab[aria-current="step"]'); return a ? a.dataset.wf : null; })() })""")
+        jpg.click("#btn-scan-to-export"); jpg.wait_for_timeout(450)
+        prev_j = jpg.evaluate(r"""() => ({ mode: state.mode,
+          navActive: (() => { const a = document.querySelector('#workflow-nav .wf-tab[aria-current="step"]'); return a ? a.dataset.wf : null; })(),
+          visible: !document.getElementById('view-preview').classList.contains('hidden') })""")
+        journey["j3"] = {"previewFromPad": prev0, "padBack": pad_back, "pdfView": pdf_view,
+                         "pdf": {"name": jpdf.suggested_filename, "size": len(jpdf_raw), "pages": jpdf_pages, "head": jpdf_raw[:5].decode("latin-1")},
+                         "scan": scan_j, "preview": prev_j}
+        ck.check("JAMO-18 J3 작업 단계 내비: 미리보기↔패드 이동(획 유지) · PDF 내비 · A4 PDF 다운로드(%PDF · 6쪽 · >300KB) · 'QR 스캔 →' 2장 자동 회전(270°/180°) 36자 · '폰트 생성 →' 미리보기",
+                 prev0["mode"] == "preview" and prev0["navActive"] == "preview" and pad_back["mode"] == "pad" and pad_back["seedLen"] == 2
+                 and pdf_view["mode"] == "pdf" and pdf_view["pages"] == 6 and pdf_view["list"] == 6 and pdf_view["navActive"] == "pdf"
+                 and jpdf_raw[:5] == b"%PDF-" and jpdf_pages == 6 and len(jpdf_raw) > 300000
+                 and scan_j["mode"] == "scan" and scan_j["navActive"] == "scan" and len(scan_j["queue"]) == 2
+                 and all(it["extracted"] == 18 for it in scan_j["queue"]) and sorted(it["rot"] for it in scan_j["queue"]) == [180, 270]
+                 and scan_j["keys"] == 36 and prev_j["mode"] == "preview" and prev_j["navActive"] == "preview" and prev_j["visible"] is True,
+                 json.dumps(journey["j3"], ensure_ascii=False)[:420])
+
+        # --- J4: 미리보기 샘플 문장 · PNG/SVG 저장 ---
+        jpg.click('.sample-btn[data-sample="kor"]'); jpg.wait_for_timeout(220)
+        prev_text = jpg.evaluate("document.getElementById('preview-text').value")
+        with jpg.expect_download(timeout=30000) as di_png:
+            jpg.click("#btn-export-png")
+        dpng = di_png.value
+        png_path = os.path.join(out_dir, "journey_preview.png")
+        dpng.save_as(png_path)
+        with jpg.expect_download(timeout=30000) as di_svg:
+            jpg.click("#btn-export-svg")
+        dsvg = di_svg.value
+        svg_path = os.path.join(out_dir, "journey_preview.svg")
+        dsvg.save_as(svg_path)
+        journey["j4"] = {"sample": prev_text[:40],
+                         "png": {"name": dpng.suggested_filename, "size": os.path.getsize(png_path)},
+                         "svg": {"name": dsvg.suggested_filename, "size": os.path.getsize(svg_path)}}
+        ck.check("JAMO-18 J4 미리보기: 한글 샘플 문장 적용 · 미리보기 PNG·SVG 저장 다운로드(실물 파일)",
+                 "안녕하세요" in prev_text and dpng.suggested_filename.endswith("_preview.png")
+                 and os.path.getsize(png_path) > 5000 and dsvg.suggested_filename.endswith("_preview.svg")
+                 and Path(svg_path).read_text(encoding="utf-8").startswith("<svg"),
+                 json.dumps(journey["j4"], ensure_ascii=False)[:280])
+
+        # --- J5: .jamo.ttf(Ctrl+Enter) · .jamo.otf 내보내기 + JAMO 아카이브(scanned 36키) ---
+        jpg.uncheck("#chk-subset-ksx"); jpg.wait_for_timeout(100)
+        jpg.check("#chk-format-ttf"); jpg.wait_for_timeout(100)
+        jpg.click("#preview-text")
+        jtf_path = os.path.join(out_dir, "journey_export.jamo.ttf")
+        ctrl_enter_ok = False
+        try:
+            with jpg.expect_download(timeout=15000) as di_jt:
+                jpg.keyboard.press("Control+Enter")
+            djt = di_jt.value
+            ctrl_enter_ok = True
+        except Exception:  # noqa: BLE001  (Ctrl+Enter 미지원 버전: 버튼 클릭으로 계속 → J5 FAIL 로 드러남)
+            with jpg.expect_download(timeout=180000) as di_jt:
+                jpg.click("#btn-build-font")
+            djt = di_jt.value
+        jtf_name = djt.suggested_filename
+        djt.save_as(jtf_path)
+        jpg.wait_for_timeout(350)
+        jtf_status = jpg.locator("#build-status").inner_text()
+        jpg.check("#chk-format-otf"); jpg.wait_for_timeout(120)
+        with jpg.expect_download(timeout=180000) as di_jo:
+            jpg.click("#btn-build-font")
+        djo = di_jo.value
+        jof_name = djo.suggested_filename
+        jof_path = os.path.join(out_dir, "journey_export.jamo.otf")
+        djo.save_as(jof_path)
+        jpg.wait_for_timeout(350)
+        jof_status = jpg.locator("#build-status").inner_text()
+
+        def _jamo_archive_info(path):
+            raw_f = Path(path).read_bytes()
+            _ver, tabs = _read_sfnt_directory(raw_f)
+            ft = TTFont(io.BytesIO(raw_f))
+            ng = ft["maxp"].numGlyphs
+            ft.close()
+            proj = json.loads(tabs["JAMO"]["data"].decode("utf-8").rstrip("\x00"))
+            return {"size": len(raw_f), "glyphs": ng, "jamoBytes": tabs["JAMO"]["length"],
+                    "fontName": proj.get("fontName"), "seed": proj.get("seed"),
+                    "seedStrokes": len(proj.get("seedStrokes") or {}), "strokes": len(proj.get("strokes") or {}),
+                    "scanned": len(proj.get("scanned") or {})}
+
+        jtf_info = _jamo_archive_info(jtf_path)
+        jof_info = _jamo_archive_info(jof_path)
+        journey["j5"] = {"ctrlEnter": ctrl_enter_ok, "ttf": {"file": jtf_name, **jtf_info, "status": jtf_status[:80]},
+                         "otf": {"file": jof_name, **jof_info, "status": jof_status[:80]}}
+        ck.check("JAMO-18 J5 .jamo.ttf(Ctrl+Enter 빌드) · .jamo.otf 내보내기: 11,331글리프 · JAMO 아카이브에 패드 획·시드·스캔 36키(scanned) 포함 · 파일명 *.jamo.ttf/*.jamo.otf",
+                 ctrl_enter_ok and jtf_name == "Journey2026.jamo.ttf" and jof_name == "Journey2026.jamo.otf"
+                 and jtf_info["glyphs"] == 11331 and jof_info["glyphs"] == 11331
+                 and jtf_info["fontName"] == "Journey2026" and jtf_info["seedStrokes"] >= 1
+                 and jtf_info["scanned"] == 36 and jof_info["scanned"] == 36
+                 and "완료!" in jtf_status and "완료!" in jof_status,
+                 json.dumps(journey["j5"], ensure_ascii=False)[:420])
+
+        # --- J6: .jamo.ttf 재임포트(미리보기 입력) — 패드 획·시드·스캔 36키 복원 ---
+        before_import = jpg.evaluate(r"""() => ({ fontName: state.fontName, seed: state.seed,
+          seedStrokes: Object.keys(state.seedStrokes).length, scanKeys: Object.keys(state.scannedCanvases).length })""")
+        jpg.set_input_files("#input-import-font", jtf_path)
+        jpg.wait_for_timeout(1100)
+        after_ttf = jpg.evaluate(r"""() => {
+          const keys = Object.keys(state.scannedCanvases);
+          let ink = 0, inkKeys = 0, dims = null;
+          for (const k of keys) { const cv = state.scannedCanvases[k];
+            if (!dims) dims = cv.width + 'x' + cv.height;
+            const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+            let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 100 && d[i] < 128) n++;
+            if (n > 0) inkKeys++; ink += n; }
+          const a = buildGlyphData('A');
+          return { mode: state.mode, fontName: state.fontName, seed: state.seed,
+                   seedStrokes: Object.keys(state.seedStrokes).length, strokeKeys: Object.keys(state.strokes).sort(),
+                   scanKeys: keys.length, inkKeys, ink, dims, aContours: (a.contours || []).length,
+                   toast: document.getElementById('toast').textContent, idx: state.seedQueueIdx,
+                   badge: document.getElementById('badge-completion').textContent };
+        }""")
+        journey["j6"] = {"before": before_import, "afterTtf": after_ttf}
+        ck.check("JAMO-18 J6 .jamo.ttf 재임포트(미리보기 입력): 패드로 복원 · 이름/시드/패드 획 일치 · OMR 스캔 36키(128×128 잉크·'A' 윤곽) 복원 · 완료 토스트",
+                 after_ttf["mode"] == "pad" and after_ttf["fontName"] == before_import["fontName"] == "Journey2026"
+                 and after_ttf["seed"] == before_import["seed"]
+                 and after_ttf["seedStrokes"] == before_import["seedStrokes"] >= 1
+                 and len(after_ttf["strokeKeys"]) >= 2 and after_ttf["scanKeys"] == 36 and after_ttf["inkKeys"] == 36
+                 and after_ttf["dims"] == "128x128" and after_ttf["aContours"] >= 2
+                 and after_ttf["idx"] == 0 and after_ttf["badge"].startswith("37 /")
+                 and after_ttf["toast"].startswith('"Journey2026" 복원 완료!'),
+                 json.dumps(journey["j6"], ensure_ascii=False)[:420])
+
+        # --- J7: .jamo.otf 재임포트(홈 입력) + 홈 최근 프로젝트 이어서 작업 + 새 프로젝트 잔재 0 ---
+        jpg.click("#btn-header-home"); jpg.wait_for_timeout(350)
+        home_recent = jpg.evaluate(r"""() => { const w = document.getElementById('home-recent');
+          return { hidden: w ? w.classList.contains('hidden') : null,
+                   count: document.querySelectorAll('#home-recent-list button').length,
+                   labels: Array.from(document.querySelectorAll('#home-recent-list button')).map(b => b.getAttribute('aria-label')) }; }""")
+        jpg.set_input_files("#input-import-font-home", jof_path)
+        jpg.wait_for_timeout(1100)
+        after_otf = jpg.evaluate(r"""() => ({ mode: state.mode, fontName: state.fontName, seed: state.seed,
+          seedStrokes: Object.keys(state.seedStrokes).length, scanKeys: Object.keys(state.scannedCanvases).length,
+          toast: document.getElementById('toast').textContent })""")
+        jpg.click("#btn-header-home"); jpg.wait_for_timeout(320)
+        resumed = None
+        if jpg.locator("#home-recent-list button").count() > 0:
+            jpg.click("#home-recent-list button"); jpg.wait_for_timeout(900)
+            resumed = jpg.evaluate(r"""() => ({ mode: state.mode, fontName: state.fontName,
+              seedStrokes: Object.keys(state.seedStrokes).length, scanKeys: Object.keys(state.scannedCanvases).length,
+              navHidden: (() => { const n = document.getElementById('workflow-nav'); return n ? n.classList.contains('hidden') : null; })() })""")
+        # 새 프로젝트 → 이전 프로젝트의 패드 획·스캔이 남지 않아야 한다
+        jpg.click("#btn-header-home"); jpg.wait_for_timeout(300)
+        jpg.click("#btn-home-new"); jpg.wait_for_timeout(260)
+        jpg.fill("#setup-font-name", "JourneyFresh")
+        jpg.locator("#setup-font-name").dispatch_event("input"); jpg.wait_for_timeout(110)
+        for _ in range(3):
+            jpg.click("#btn-wiz-next"); jpg.wait_for_timeout(190)
+        jpg.click("#btn-start-tablet"); jpg.wait_for_timeout(420)
+        fresh = jpg.evaluate(r"""() => ({ fontName: state.fontName, seedKeys: Object.keys(state.seedStrokes).length,
+          strokes: Object.keys(state.strokes).length, scanKeys: Object.keys(state.scannedCanvases).length,
+          badge: document.getElementById('badge-completion').textContent,
+          progress: document.getElementById('pad-seed-progress').textContent })""")
+        journey["j7"] = {"homeRecent": home_recent, "afterOtf": after_otf, "resumed": resumed, "fresh": fresh}
+        ck.check("JAMO-18 J7 .jamo.otf 재임포트(홈 입력) · 홈 '최근 프로젝트' 이어서 작업 복원 · 새 프로젝트는 이전 패드 획/스캔 잔재 0(배지 0/317)",
+                 bool(resumed) and home_recent["hidden"] is False and home_recent["count"] >= 1
+                 and any("Journey2026" in l for l in home_recent["labels"])
+                 and after_otf["mode"] == "pad" and after_otf["fontName"] == "Journey2026"
+                 and after_otf["seedStrokes"] >= 1 and after_otf["scanKeys"] == 36
+                 and resumed["mode"] in ("pad", "preview") and resumed["fontName"] == "Journey2026"
+                 and resumed["seedStrokes"] >= 1 and resumed["scanKeys"] == 36 and resumed["navHidden"] is False
+                 and fresh["fontName"] == "JourneyFresh" and fresh["seedKeys"] == 0 and fresh["strokes"] == 0
+                 and fresh["scanKeys"] == 0 and fresh["badge"].startswith("0 /") and fresh["progress"].startswith("1 /"),
+                 json.dumps(journey["j7"], ensure_ascii=False)[:460])
+
+        # --- J8: 다른(스캔 없는) 아카이브 재임포트 → 이전 프로젝트 스캔 36키·큐가 남지 않는다 ---
+        pad_only_ttf = out_dir / "verify_offline_full.jamo.ttf"
+        stale_detail = {}; stale_ok = False
+        # 먼저 스캔 36키가 있는 Journey2026 을 홈 최근 프로젝트 목록에서 콕 찾아 열어 둔다
+        jpg.click("#btn-header-home"); jpg.wait_for_timeout(320)
+        j_btn = jpg.locator("#home-recent-list button", has_text="Journey2026")
+        if j_btn.count() > 0:
+            j_btn.first.click(); jpg.wait_for_timeout(900)
+            stale_before = jpg.evaluate("() => ({ scanKeys: Object.keys(state.scannedCanvases).length, fontName: state.fontName })")
+            if pad_only_ttf.is_file():
+                jpg.set_input_files("#input-import-font", str(pad_only_ttf))
+                jpg.wait_for_timeout(1000)
+                stale_detail = jpg.evaluate(r"""() => ({ mode: state.mode, fontName: state.fontName,
+                  scanKeys: Object.keys(state.scannedCanvases).length, scanQueue: state.scanQueue.length,
+                  seedKeys: Object.keys(state.seedStrokes).length, strokeKeys: Object.keys(state.strokes).length,
+                  toast: document.getElementById('toast').textContent })""")
+                stale_detail["before"] = stale_before
+                stale_ok = (stale_before.get("scanKeys") == 36 and stale_before.get("fontName") == "Journey2026"
+                            and stale_detail["scanKeys"] == 0 and stale_detail["scanQueue"] == 0
+                            and stale_detail["fontName"] == "OfflineVerify2026" and stale_detail["seedKeys"] == 0
+                            and stale_detail["strokeKeys"] >= 20)
+        journey["j8"] = stale_detail
+        ck.check("JAMO-18 J8 스캔 없는 .jamo 아카이브(프리셋 TTF) 재임포트: 이전 프로젝트의 스캔 36키·스캔 큐 초기화 · 프리셋 획 복원",
+                 stale_ok, json.dumps(stale_detail, ensure_ascii=False)[:320])
+
+        report["journey"] = journey
+        jctx.close()
+        errs.extend(jerr); warns.extend(jwarn)
+
         ck.check("실행 중 콘솔/page 오류 0", len(errs) == 0, str(errs[:3]))
-        ck.check("전체 실행 콘솔 warning 0 (데스크톱 빌드·스캔 + 390·320·844×390 + 오프라인 + PWA)", len(warns) == 0, str(warns[:3]))
+        ck.check("전체 실행 콘솔 warning 0 (데스크톱 빌드·스캔 + 390·320·844×390 + 오프라인 + PWA + 업데이트 배너 + 완주 여정)", len(warns) == 0, str(warns[:3]))
         browser.close()
 
     report["checks"] = ck.results

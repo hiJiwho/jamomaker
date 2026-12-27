@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>자모메이커 v5.8 — 시드 QR · 흑백 원고지 PDF · 한글 폰트 제작기</title>
+  <title>자모메이커 v5.9 — 시드 QR · 흑백 원고지 PDF · 한글 폰트 제작기</title>
   <!-- JAMO-13: Tailwind CSS v3.4.17 utilities are compiled statically from this file and inlined at
        the end of <head> (#tailwind-static) — no Tailwind Play CDN runtime script, so the production
        console warning is gone and the layout works offline. -->
-  <!-- JAMO-15 (v5.8): 외부 CDN 3종(qrcode-generator 1.4.4 · jsQR 1.4.0 · jsPDF 2.5.1)과 Inter 웹폰트를
+  <!-- JAMO-15 (v5.9): 외부 CDN 3종(qrcode-generator 1.4.4 · jsQR 1.4.0 · jsPDF 2.5.1)과 Inter 웹폰트를
        vendor/ 로 내장 — 외부 요청 0건. 오프라인(네트워크 100% 차단)에서도 QR·OMR 스캔·PDF·폰트 빌드가 동작합니다. -->
   <meta name="theme-color" content="#111827" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -19,9 +19,9 @@
   <script src="vendor/jsqr.1.4.0.js"></script>
   <script src="vendor/jspdf.2.5.1.umd.min.js"></script>
   <style>
-    /* JAMO-15 (v5.8): Inter 가변 라틴 서브셋 자체 호스팅(OFL-1.1, vendor/fonts). 한글은 OS 폰트로 자동 대체. */
+    /* JAMO-15 (v5.9): Inter 가변 라틴 서브셋 자체 호스팅(OFL-1.1, vendor/fonts). 한글은 OS 폰트로 자동 대체. */
     @font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('vendor/fonts/inter-latin-wght-normal.woff2') format('woff2'); }
-    /* JAMO-16 (v5.8): 키보드 포커스 표시(고대비 3px) · 스크린리더 전용 텍스트 */
+    /* JAMO-16 (v5.9): 키보드 포커스 표시(고대비 3px) · 스크린리더 전용 텍스트 */
     :focus-visible { outline: 3px solid #1d4ed8 !important; outline-offset: 2px !important; }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: 0; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
     :root { --bg: #f6f7f9; --card: #ffffff; --ink: #111827; --muted: #6b7280; --line: #e5e7eb; --accent: #2563eb; }
@@ -38,6 +38,19 @@
     .toast-bar { transition: opacity .22s ease, transform .22s ease; }
     .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
     .scrollbar-thin::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 9999px; }
+    /* JAMO-18 (v5.9): 작업 단계 이동 바 (패드·PDF·스캔·미리보기) — 홈·셋업에서는 .hidden */
+    .wf-nav { display: flex; align-items: center; gap: .375rem; overflow-x: auto; margin-bottom: 1rem; padding-bottom: 2px; }
+    .wf-tab { flex-shrink: 0; white-space: nowrap; min-height: 32px; padding: .5rem .75rem; border-radius: .5rem; border: 1px solid #e5e7eb; background: #ffffff; color: #374151; font-size: .75rem; line-height: 1rem; font-weight: 700; }
+    .wf-tab:hover { background: #f9fafb; }
+    .wf-tab.active { background: #111827; color: #ffffff; border-color: #111827; }
+    /* JAMO-17 (v5.9): 새 버전 준비 알림 배너 — 하단 고정, 비침입(포커스 훔치지 않음) */
+    .sw-banner { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); z-index: 40; max-width: calc(100vw - 1.5rem); }
+    .sw-banner-card { display: flex; align-items: center; gap: .5rem; background: #1d4ed8; color: #ffffff; border-radius: 1rem; padding: .375rem; padding-left: .875rem; box-shadow: 0 10px 15px -3px rgba(0,0,0,.12), 0 4px 6px -4px rgba(0,0,0,.12); }
+    .sw-banner-text { font-size: .75rem; line-height: 1rem; font-weight: 700; white-space: nowrap; }
+    .sw-banner-btn { flex-shrink: 0; white-space: nowrap; min-height: 28px; padding: .375rem .625rem; border-radius: .75rem; background: #ffffff; color: #1d4ed8; font-size: .75rem; line-height: 1rem; font-weight: 800; }
+    .sw-banner-btn:hover { background: #eff6ff; }
+    .sw-banner-dismiss { flex-shrink: 0; min-width: 28px; min-height: 28px; padding: 0 .375rem; border-radius: .75rem; color: #ffffff; font-size: .875rem; line-height: 1; font-weight: 700; }
+    .sw-banner-dismiss:hover { background: #1e40af; }
     @media print {
       body * { visibility: hidden !important; }
       #print-area, #print-area * { visibility: visible !important; }
@@ -45,7 +58,7 @@
     }
   </style>
 <style id="tailwind-static">
-/* JAMO-13: Tailwind CSS v3.4.17 — statically compiled from this index.html (v5.8 rebuild) with the
+/* JAMO-13: Tailwind CSS v3.4.17 — statically compiled from this index.html (v5.9 rebuild) with the
    Tailwind standalone CLI (content: index.html, default theme, preflight + utilities) and
    inlined here so the app needs no Tailwind Play CDN runtime script (production console
    warning 0, works offline). Build: tailwindcss -i tw_input.css -o tw.css --minify */
@@ -60,7 +73,7 @@
         <div class="w-8 h-8 rounded-lg bg-gray-900 text-white font-extrabold flex items-center justify-center text-sm shrink-0" aria-hidden="true">자</div>
         <div class="truncate">
           <span class="font-extrabold text-sm sm:text-base tracking-tight">자모메이커</span>
-          <span class="ml-1 text-[11px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700">v5.8</span>
+          <span class="ml-1 text-[11px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700">v5.9</span>
           <span id="header-project-name" class="hidden md:inline ml-2 text-xs text-gray-500 font-medium"></span>
         </div>
       </button>
@@ -75,6 +88,13 @@
   </header>
 
   <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 sm:py-6">
+    <!-- JAMO-18 (v5.9): 작업 단계 이동 바 — 패드·PDF·스캔·미리보기 사이를 오갈 수 있는 작업 화면 전용 내비게이션 (홈·셋업에서는 숨김) -->
+    <nav id="workflow-nav" aria-label="작업 단계 이동" class="wf-nav hidden">
+      <button type="button" class="wf-tab" data-wf="pad">① 패드</button>
+      <button type="button" class="wf-tab" data-wf="pdf">② PDF</button>
+      <button type="button" class="wf-tab" data-wf="scan">③ 스캔</button>
+      <button type="button" class="wf-tab" data-wf="preview">④ 미리보기</button>
+    </nav>
     <!-- ==================== VIEW 0: HOME (2-CHOICE) ==================== -->
     <section id="view-home" class="py-6 sm:py-12" aria-labelledby="home-title">
       <div class="max-w-3xl mx-auto space-y-6">
@@ -102,6 +122,12 @@
             <div class="text-xs font-bold text-blue-600 pt-1">.jamo 폰트 파일 선택 →</div>
             <input id="input-import-font-home" type="file" accept=".ttf,.otf" class="hidden" />
           </label>
+        </div>
+
+        <!-- JAMO-18 (v5.9): 최근 프로젝트 — 홈으로 돌아와도 하던 작업을 이어서 열 수 있다 (프로젝트가 없으면 숨김) -->
+        <div id="home-recent" class="hidden space-y-2">
+          <h2 class="text-sm font-extrabold text-gray-800">최근 프로젝트 — 이어서 작업하기</h2>
+          <div id="home-recent-list" class="space-y-2"></div>
         </div>
       </div>
     </section>
@@ -394,8 +420,9 @@
               <button data-sample="pangram" class="sample-btn px-2.5 py-1.5 rounded-lg border border-gray-200 font-semibold hover:bg-gray-50 whitespace-nowrap">160음절</button>
             </div>
           </div>
-          <textarea id="preview-text" rows="3" aria-label="미리보기 문장 입력" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">안녕하세요! 내 손글씨로 만든 폰트입니다.
+          <textarea id="preview-text" rows="3" aria-label="미리보기 문장 입력" aria-describedby="preview-shortcut-help" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">안녕하세요! 내 손글씨로 만든 폰트입니다.
 Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
+          <p id="preview-shortcut-help" class="text-[11px] text-gray-500">이 문장에서 Ctrl(⌘)+Enter 를 누르면 폰트 빌드 및 다운로드가 바로 실행돼요.</p>
           <div class="bg-gray-50 border border-gray-200 rounded-xl p-3 overflow-auto">
             <canvas id="preview-canvas" width="900" height="320" role="img" aria-label="내 손글씨 폰트 미리보기" class="max-w-full h-auto bg-white rounded-lg border border-gray-200"></canvas>
           </div>
@@ -453,6 +480,15 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
 
   <!-- Toast -->
   <div id="toast" role="status" aria-live="polite" aria-atomic="true" class="toast-bar fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl max-w-[calc(100vw-2rem)] text-center break-words leading-relaxed bg-gray-900 text-white text-xs font-bold shadow-lg opacity-0 pointer-events-none"></div>
+
+  <!-- JAMO-17 (v5.9): 새 버전 준비 알림 배너 — 서비스워커가 waiting 상태가 되면 JS 가 .hidden 을 떼어 보여준다 -->
+  <div id="sw-update-banner" class="sw-banner hidden">
+    <div class="sw-banner-card" role="region" aria-label="새 버전 알림">
+      <span id="sw-update-text" class="sw-banner-text" role="status" aria-live="polite">새 버전이 준비됐어요</span>
+      <button id="btn-sw-update-reload" type="button" class="sw-banner-btn">새로고침</button>
+      <button id="btn-sw-update-dismiss" type="button" aria-label="새 버전 알림 닫기" title="닫기" class="sw-banner-dismiss">✕</button>
+    </div>
+  </div>
 
   <script>
     // =========================================================================
@@ -944,8 +980,53 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       } catch (e) {}
     }
 
-    function serializeCurrentProject() {
-      return {
+    // JAMO-18 (v5.9): OMR 스캔 글리프를 .jamo 아카이브(JSON)에 선택적으로 담는다.
+    //  - 내보낸 .jamo.ttf / .jamo.otf 안의 JAMO 테이블에 `scanned` 로 들어가 재임포트 때 그대로 복원된다.
+    //  - localStorage 자동 저장에는 maxChars 한도 안에서만 보관한다(용량 보호).
+    const _scanDataUrlCache = (typeof WeakMap === 'function') ? new WeakMap() : null;
+    function _scanCanvasDataUrl(cv) {
+      let url = _scanDataUrlCache ? _scanDataUrlCache.get(cv) : null;
+      if (!url) { url = cv.toDataURL('image/png'); if (_scanDataUrlCache) _scanDataUrlCache.set(cv, url); }
+      return url;
+    }
+    function serializeScannedArchive(maxChars) {
+      const out = {}; let total = 0;
+      for (const [k, cv] of Object.entries(state.scannedCanvases || {})) {
+        if (!cv || typeof cv.toDataURL !== 'function') continue;
+        const url = _scanCanvasDataUrl(cv);
+        out[k] = url; total += url.length;
+      }
+      if (!Object.keys(out).length) return null;
+      if (maxChars && total > maxChars) return null;
+      return out;
+    }
+    function decodeScannedArchive(scanned) {
+      const entries = Object.entries(scanned || {});
+      if (!entries.length) return Promise.resolve({ canvases: {}, samples: {} });
+      return Promise.all(entries.map(([key, dataUrl]) => new Promise((resolve) => {
+        try {
+          const img = new Image();
+          img.onload = () => {
+            try {
+              const cv = document.createElement('canvas');
+              const sz = (typeof SCAN_MASK_SIZE === 'number') ? SCAN_MASK_SIZE : 128;
+              cv.width = img.naturalWidth || sz; cv.height = img.naturalHeight || sz;
+              cv.getContext('2d', { willReadFrequently: true }).drawImage(img, 0, 0, cv.width, cv.height);
+              resolve([key, cv]);
+            } catch (e) { resolve([key, null]); }
+          };
+          img.onerror = () => resolve([key, null]);
+          img.src = dataUrl;
+        } catch (e) { resolve([key, null]); }
+      }))).then((pairs) => {
+        const canvases = {}, samples = {};
+        for (const [key, cv] of pairs) { if (cv) { canvases[key] = cv; samples[key] = [cv]; } }
+        return { canvases, samples };
+      });
+    }
+
+    function serializeCurrentProject(includeScanned = false) {
+      const data = {
         id: state.projectId,
         fontName: state.fontName,
         seed: state.seed,
@@ -959,12 +1040,17 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
         lastWorkMode: state.lastWorkMode || 'setup',
         updatedAt: Date.now()
       };
+      if (includeScanned) {
+        const scanned = serializeScannedArchive(180000);
+        if (scanned) data.scanned = scanned;
+      }
+      return data;
     }
 
     function persistCurrentProject(silent = true) {
       try {
         const list = loadProjectsList();
-        const data = serializeCurrentProject();
+        const data = serializeCurrentProject(true);
         const idx = list.findIndex(p => p.id === data.id);
         if (idx >= 0) list[idx] = data;
         else list.unshift(data);
@@ -983,6 +1069,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
     }
 
     function loadProjectIntoState(proj) {
+      proj = proj || {};
       state.projectId = proj.id || ('proj_' + Date.now());
       state.fontName = proj.fontName || 'MyJamoFont';
       state.seed = Number.isFinite(proj.seed) ? proj.seed : 84921;
@@ -991,6 +1078,13 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       state.spReps = proj.spReps || 1;
       state.strokes = proj.strokes || {};
       state.seedStrokes = proj.seedStrokes || {};
+      // JAMO-18 (v5.9): 다른 프로젝트의 스캔·PDF·글자 위치가 섞이지 않도록 전부 초기화한다.
+      state.scannedCanvases = {};
+      state.scannedSamples = {};
+      state.scanQueue = [];
+      state.selectedScanIdx = -1;
+      state.pdfPageIdx = 0;
+      state.seedQueueIdx = 0;
       state.settings = Object.assign({ strokeWidth: 32, exportScale: 108, tracking: 4, jongGap: 4 }, proj.settings || {});
       invalidateGlyphCaches();
       state.wizardStep = proj.wizardStep || 1;
@@ -1002,6 +1096,18 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       renderPreview();
       updateCompletionBadge();
       document.getElementById('header-project-name').textContent = state.fontName;
+    }
+
+    // JAMO-18 (v5.9): .jamo 아카이브 복원 — 스캔 글리프(scanned)가 있으면 그림도 되살린 뒤 상태를 채운다.
+    async function applyProjectArchive(proj) {
+      const restored = await decodeScannedArchive(proj && proj.scanned);
+      loadProjectIntoState(proj || {});
+      if (Object.keys(restored.canvases).length) {
+        state.scannedCanvases = restored.canvases;
+        state.scannedSamples = restored.samples;
+        invalidateGlyphCaches();
+        renderPadGrid(); renderDrawCanvas(); renderPreview(); updateCompletionBadge();
+      }
     }
 
     function initProjectFromStorageOrUrl() {
@@ -1315,7 +1421,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       // Footer
       ctx.fillStyle = '#777777';
       ctx.font = '500 13px "Inter", "Noto Sans KR", sans-serif';
-      ctx.fillText(`자모메이커 v5.8  ·  ${pageSpec.section} ${pageSpec.page}/${pageSpec.totalPages}`, gLeft, H - 40);
+      ctx.fillText(`자모메이커 v5.9  ·  ${pageSpec.section} ${pageSpec.page}/${pageSpec.totalPages}`, gLeft, H - 40);
     }
 
     // =========================================================================
@@ -3437,7 +3543,11 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
     }
 
     function getEmbeddedProjectBytes() {
-      return new TextEncoder().encode(JSON.stringify(serializeCurrentProject()));
+      const payload = serializeCurrentProject(false);
+      // JAMO-18 (v5.9): 스캔 글리프도 .jamo 아카이브에 함께 내장 (상한 없음 — 폰트 파일 안).
+      const scanned = serializeScannedArchive(0);
+      if (scanned) payload.scanned = scanned;
+      return new TextEncoder().encode(JSON.stringify(payload));
     }
 
     function downloadBlob(blob, filename) {
@@ -3616,7 +3726,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
           showToast('이 파일 안에 JAMO 원본 데이터가 없어요.');
           return;
         }
-        loadProjectIntoState(embedded);
+        await applyProjectArchive(embedded);
         state.seedQueueIdx = 0;
         switchMode('pad');
         showToast(`"${state.fontName}" 복원 완료! 바로 수정하고 다시 조립하세요.`);
@@ -3769,11 +3879,13 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       state.fontName = base + num;
       state.seed = Math.floor(Math.random() * 900000) + 10000;
       state.koReps = 1; state.enReps = 1; state.spReps = 1;
-      state.strokes = {}; state.scannedCanvases = {}; state.scannedSamples = {};
+      state.strokes = {}; state.seedStrokes = {}; state.scannedCanvases = {}; state.scannedSamples = {};
+      state.scanQueue = []; state.selectedScanIdx = -1; state.pdfPageIdx = 0; state.seedQueueIdx = 0;
       invalidateGlyphCaches();
       state.wizardStep = 1;
       state.lastWorkMode = 'setup';
       syncSetupInputs();
+      updateCompletionBadge();
       persistCurrentProject(true);
       switchMode('setup');
     }
@@ -3788,19 +3900,76 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
         const el = document.getElementById('view-' + m);
         if (el) el.classList.toggle('hidden', m !== mode);
       });
+      // JAMO-18 (v5.9): 작업 단계 내비게이션 — 패드·PDF·스캔·미리보기에서만 보이고 현재 단계를 표시한다.
+      const wfNav = document.getElementById('workflow-nav');
+      if (wfNav) {
+        const wfOn = ['pad', 'pdf', 'scan', 'preview'].indexOf(mode) >= 0;
+        wfNav.classList.toggle('hidden', !wfOn);
+        wfNav.querySelectorAll('.wf-tab').forEach(b => {
+          const on = b.dataset.wf === mode;
+          b.classList.toggle('active', on);
+          if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+        });
+      }
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
       if (mode === 'home') renderHomeProjects();
       if (mode === 'setup') renderWizardStep();
-      if (mode === 'pad') { renderPadGrid(); syncPadSeedView(); renderDrawCanvas(); }
+      if (mode === 'pad') { renderPadGrid(); syncPadSeedView(); renderDrawCanvas(); updateCompletionBadge(); }
       if (mode === 'pdf') renderPdfView();
       if (mode === 'scan') { renderScanQueue(); renderSelectedScan(); }
       if (mode === 'preview') renderPreview();
+    }
+
+    // JAMO-18 (v5.9): 홈 — 최근 프로젝트 목록(이어서 작업하기). 프로젝트가 없으면 영역을 숨긴다.
+    function renderHomeProjects() {
+      const wrap = document.getElementById('home-recent');
+      const listEl = document.getElementById('home-recent-list');
+      if (!wrap || !listEl) return;
+      const list = loadProjectsList().filter(p => p && p.id).slice(0, 4);
+      let activeId = null;
+      try { activeId = localStorage.getItem(STORE_ACTIVE_KEY); } catch (e) {}
+      listEl.innerHTML = '';
+      if (!list.length) { wrap.classList.add('hidden'); return; }
+      wrap.classList.remove('hidden');
+      list.forEach(p => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'w-full text-left bg-white border border-gray-200 hover:border-blue-600 rounded-xl px-4 py-3 shadow-sm transition flex items-center justify-between gap-3';
+        const left = document.createElement('span');
+        left.className = 'block min-w-0';
+        const title = document.createElement('span');
+        title.className = 'block text-sm font-extrabold text-gray-900 truncate';
+        title.textContent = p.fontName || 'MyJamoFont';
+        const meta = document.createElement('span');
+        meta.className = 'block text-[11px] text-gray-500';
+        const written = Object.keys(p.seedStrokes || {}).length;
+        const scanned = p.scanned ? Object.keys(p.scanned).length : 0;
+        meta.textContent = `시드 #${p.seed} · 패드 ${written}자${scanned ? ' · 스캔 ' + scanned + '자' : ''}${p.id === activeId ? ' · 최근 작업' : ''}`;
+        left.appendChild(title); left.appendChild(meta);
+        const right = document.createElement('span');
+        right.className = 'shrink-0 text-xs font-bold text-blue-700';
+        right.textContent = '이어서 →';
+        btn.appendChild(left); btn.appendChild(right);
+        btn.setAttribute('aria-label', `${p.fontName || 'MyJamoFont'} 프로젝트 이어서 작업하기`);
+        btn.addEventListener('click', () => { resumeSavedProject(p); });
+        listEl.appendChild(btn);
+      });
+    }
+
+    async function resumeSavedProject(proj) {
+      if (!proj) return;
+      await applyProjectArchive(proj);
+      persistCurrentProject(true);
+      const target = ['pad', 'pdf', 'scan', 'preview', 'setup'].indexOf(proj.lastWorkMode) >= 0 ? proj.lastWorkMode : 'setup';
+      switchMode(target);
+      showToast(`"${state.fontName}" 이어서 작업 시작!`);
     }
 
     function renderProjectModal() {}
 
     // Bind Events
     document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchMode(b.dataset.mode)));
+    document.querySelectorAll('#workflow-nav .wf-tab').forEach(b => b.addEventListener('click', () => { persistCurrentProject(true); switchMode(b.dataset.wf); }));
     document.getElementById('btn-start-tablet').addEventListener('click', () => { persistCurrentProject(true); switchMode('pad'); });
     document.getElementById('btn-start-pdf').addEventListener('click', () => { persistCurrentProject(true); switchMode('pdf'); });
     document.getElementById('setup-font-name').addEventListener('input', e => { state.fontName = e.target.value || 'MyJamoFont'; document.getElementById('export-font-name').value = state.fontName; renderSetupSummary(); scheduleAutoSave(); });
@@ -4060,10 +4229,19 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
         const q = getPadSeedQueue(); state.seedQueueIdx = (state.seedQueueIdx + 1) % q.length; syncPadSeedView();
       } else if (e.key === 'ArrowLeft') {
         const q = getPadSeedQueue(); state.seedQueueIdx = (state.seedQueueIdx - 1 + q.length) % q.length; syncPadSeedView();
-      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'z' || e.code === 'KeyZ')) {
         e.preventDefault();
         document.getElementById('btn-pad-undo').click();
       }
+    });
+
+    // JAMO-18 (v5.9): 키보드 단축키 — 이름 입력 칸에서 Enter 로 다음 단계
+    document.getElementById('setup-font-name').addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); if (validateWizardName()) document.getElementById('btn-wiz-next').click(); }
+    });
+    // JAMO-18 (v5.9): 미리보기 문장에서 Ctrl(⌘)+Enter 로 바로 폰트 빌드
+    document.getElementById('preview-text').addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); document.getElementById('btn-build-font').click(); }
     });
 
     // Init
@@ -4074,12 +4252,82 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
     switchMode(state.mode || 'home');
   </script>
   <script>
-    // JAMO-15 (v5.8): PWA 서비스워커 등록 — http(s) 배포 환경에서만(보안 컨텍스트). file:// 로컬 열기에서는 등록하지 않음.
-    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+    // =========================================================================
+    // JAMO-17 (v5.9): PWA 서비스워커 등록 + 새 버전(waiting) 알림 배너
+    //  - http(s) 배포 환경(보안 컨텍스트)에서만 동작한다. file:// 로컬 열기에서는 아무 것도 하지 않음(오류 0).
+    //  - 새 서비스워커가 waiting 상태가 되면 하단 배너("새 버전이 준비됐어요 · 새로고침")를 띄우고,
+    //    [새로고침] 을 누르면 SKIP_WAITING 메시지를 보낸 뒤 새 워커 활성화(controllerchange) 시 리로드한다.
+    // =========================================================================
+    (function initServiceWorkerUpdates() {
+      const banner = document.getElementById('sw-update-banner');
+      const btnReload = document.getElementById('btn-sw-update-reload');
+      const btnDismiss = document.getElementById('btn-sw-update-dismiss');
+      const showBanner = () => { if (banner) banner.classList.remove('hidden'); };
+      const hideBanner = () => { if (banner) banner.classList.add('hidden'); };
+      if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
+
+      let reloadRequested = false;
+
+      // 새 서비스워커가 'SW_UPDATE_PING' 으로 "배너 UI 가 있는 페이지인가?" 를 물으면 응답한다.
+      // (구버전 페이지는 응답하지 않아 새 워커가 잠시 뒤 자동으로 skipWaiting — 기존 자동 업데이트 동작 유지)
+      navigator.serviceWorker.addEventListener('message', (event) => {
+        const data = event.data;
+        if (data && data.type === 'SW_UPDATE_PING' && event.ports && event.ports[0]) {
+          event.ports[0].postMessage({ type: 'SW_UPDATE_UI_READY' });
+        }
       });
-    }
+
+      // 새 워커가 활성화되어 페이지 제어권이 넘어오면 — [새로고침] 을 눌렀을 때만 리로드한다.
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!reloadRequested) return;
+        reloadRequested = false;
+        location.reload();
+      });
+
+      const watchInstalling = (worker) => {
+        if (!worker) return;
+        worker.addEventListener('statechange', () => {
+          // 첫 설치(controller 없음)는 배너를 띄우지 않는다 — 업데이트(waiting)일 때만.
+          if (worker.state === 'installed' && navigator.serviceWorker.controller) showBanner();
+        });
+      };
+
+      const register = async () => {
+        let reg = null;
+        try {
+          reg = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+        } catch (e) { return; }   // 오프라인·미지원 환경: 조용히 넘어감(콘솔 오류 0)
+        if (reg.waiting && navigator.serviceWorker.controller) showBanner();
+        watchInstalling(reg.installing);
+        reg.addEventListener('updatefound', () => watchInstalling(reg.installing));
+        if (navigator.onLine) {
+          try { await reg.update(); } catch (e) { /* 네트워크 오류: 무시 */ }
+          if (reg.waiting && navigator.serviceWorker.controller) showBanner();
+        }
+      };
+      window.addEventListener('load', register);
+
+      if (btnReload) btnReload.addEventListener('click', async () => {
+        let waiting = null;
+        try {
+          const reg = await navigator.serviceWorker.getRegistration();
+          waiting = reg && reg.waiting;
+        } catch (e) { waiting = null; }
+        if (waiting) {
+          reloadRequested = true;
+          waiting.postMessage({ type: 'SKIP_WAITING' });
+          // 안전장치: 3초 안에 새 워커가 활성화되지 않으면 현재 페이지를 그냥 새로고침한다.
+          setTimeout(() => { if (reloadRequested) { reloadRequested = false; location.reload(); } }, 3000);
+        } else {
+          location.reload();
+        }
+      });
+
+      if (btnDismiss) btnDismiss.addEventListener('click', hideBanner);
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && banner && !banner.classList.contains('hidden')) hideBanner();
+      });
+    })();
   </script>
 </body>
 </html>

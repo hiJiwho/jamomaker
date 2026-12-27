@@ -1,14 +1,21 @@
-/* 자모메이커 v5.8 — JAMO-15 오프라인 PWA 서비스워커 (안전: cache-first 정적 자산만)
+/* 자모메이커 v5.9 — JAMO-15 오프라인 PWA + JAMO-17 새 버전 배너 서비스워커 (안전: cache-first 정적 자산만)
  *
  * 원칙
  *  - same-origin GET 정적 자산만 가로채 캐시합니다. 외부(cross-origin) 요청은 절대 가로채지 않습니다.
  *  - POST/PUT 등 비-GET 요청, 동적 API 는 다루지 않습니다(이 앱은 서버 API 가 없습니다).
  *  - 캐시 이름에 버전을 두고, activate 에서 이전 jamomaker-* 캐시를 정리합니다.
  *  - 인터넷이 없을 때는 미리 캐시한 앱 셸(index.html · vendor · font · icons)로 앱 전체가 동작합니다.
+ *
+ * JAMO-17 (v5.9) 새 버전 알림 흐름
+ *  - install: 프리캐시만 하고 자동으로 skipWaiting 하지 않는다 → 새 버전은 waiting 상태로 대기한다.
+ *  - 페이지(v5.9+)는 waiting 워커를 감지해 하단 배너("새 버전이 준비됐어요 · 새로고침")를 띄우고,
+ *    [새로고침] 을 누르면 {type:'SKIP_WAITING'} 메시지를 보낸다 → 아래 message 핸들러가 skipWaiting().
+ *  - 구버전 페이지(배너 코드 없음) 호환: install 중 클라이언트에 SW_UPDATE_PING 을 보내
+ *    응답(SW_UPDATE_UI_READY)이 없으면 잠시 뒤 자동으로 skipWaiting() 한다(기존 자동 업데이트 동작 유지).
  */
-const CACHE_NAME = 'jamomaker-v5.8-static-r1';
+const CACHE_NAME = 'jamomaker-v5.9-static-r1';
 
-// 설치 시 미리 캐시할 앱 셸(모두 같은 출처의 정적 파일)
+// install 시 미리 캐시할 앱 셸(모두 같은 출처의 정적 파일)
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -22,12 +29,47 @@ const PRECACHE_URLS = [
   './icons/icon-maskable-512.png'
 ];
 
+// JAMO-17: 새 워커가 배너 UI 가 있는 페이지의 응답을 기다리는 시간(구버전 페이지는 응답이 없다)
+const UPDATE_UI_PING_TIMEOUT_MS = 600;
+
+function _pingUpdateUi(client) {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (ok) => { if (!done) { done = true; resolve(ok); } };
+    try {
+      const channel = new MessageChannel();
+      channel.port1.onmessage = (event) => {
+        finish(!!(event.data && event.data.type === 'SW_UPDATE_UI_READY'));
+      };
+      client.postMessage({ type: 'SW_UPDATE_PING' }, [channel.port2]);
+      setTimeout(() => finish(false), UPDATE_UI_PING_TIMEOUT_MS);
+    } catch (e) {
+      finish(false);
+    }
+  });
+}
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(PRECACHE_URLS.map((u) => new Request(u, { cache: 'reload' }))))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.addAll(PRECACHE_URLS.map((u) => new Request(u, { cache: 'reload' })));
+    // 배너 UI 가 응답하는 페이지(신버전)라면 waiting 으로 대기한다.
+    // 첫 설치(활성 워커 없음)는 응답과 무관하게 브라우저가 곧바로 활성화한다.
+    const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const replies = await Promise.all(clients.map(_pingUpdateUi));
+    if (!replies.some(Boolean)) {
+      // 배너 UI 가 없는 구버전 페이지(또는 클라이언트 없음) → 기존처럼 자동 적용.
+      await self.skipWaiting();
+    }
+  })());
+});
+
+self.addEventListener('message', (event) => {
+  // JAMO-17: 페이지의 [새로고침] 버튼이 보낸 신호 → 대기 중인 새 워커를 활성화한다.
+  const data = event.data;
+  if (data === 'SKIP_WAITING' || (data && data.type === 'SKIP_WAITING')) {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', (event) => {
