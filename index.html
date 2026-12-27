@@ -41,7 +41,7 @@
         <div class="w-8 h-8 rounded-lg bg-gray-900 text-white font-extrabold flex items-center justify-center text-sm shrink-0">자</div>
         <div class="truncate">
           <span class="font-extrabold text-sm sm:text-base tracking-tight">자모메이커</span>
-          <span class="ml-1 text-[11px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700">v5.3</span>
+          <span class="ml-1 text-[11px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700">v5.4</span>
           <span id="header-project-name" class="hidden md:inline ml-2 text-xs text-gray-500 font-medium"></span>
         </div>
       </button>
@@ -633,7 +633,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
         const fontPx=target==='pad'?Math.round(N*280/520):Math.round(N*0.74);
         const yOff=target==='pad'?N*10/520:N*0.02;
         ctx.clearRect(0,0,N,N);ctx.fillStyle='#000';
-        ctx.font=\`800 \${fontPx}px "Noto Sans KR", "Inter", sans-serif\`;
+        ctx.font=`800 ${fontPx}px "Noto Sans KR", "Inter", sans-serif`;
         ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(ch,N/2,N/2+yOff);
         const data=ctx.getImageData(0,0,N,N).data;
         let minX=N,maxX=-1,minY=N,maxY=-1;
@@ -1288,7 +1288,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       // Footer
       ctx.fillStyle = '#777777';
       ctx.font = '500 13px "Inter", "Noto Sans KR", sans-serif';
-      ctx.fillText(`자모메이커 v5.3  ·  ${pageSpec.section} ${pageSpec.page}/${pageSpec.totalPages}`, gLeft, H - 40);
+      ctx.fillText(`자모메이커 v5.4  ·  ${pageSpec.section} ${pageSpec.page}/${pageSpec.totalPages}`, gLeft, H - 40);
     }
 
     // =========================================================================
@@ -2227,10 +2227,28 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       }
     }
 
+    function hasScannedKey(key) {
+      return !!(state.scannedCanvases && state.scannedCanvases[key]);
+    }
+
+    function getGlyphBoundingBox(key) {
+      const strokes = state.strokes[key];
+      if (!strokes || strokes.length === 0) return null;
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      strokes.forEach((pts) => (pts || []).forEach(([x, y]) => {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }));
+      if (!Number.isFinite(minX) || !Number.isFinite(minY)) return null;
+      return { minX, minY, bw: Math.max(0.01, maxX - minX), bh: Math.max(0.01, maxY - minY) };
+    }
+
     function collectSingleJamoContours(contours, jamo, x, y, w, h, radius, mapXY, role = 'left') {
       const strokeKey = resolveJamoStrokeKey(jamo, role);
       if (hasScannedKey(strokeKey) && (state.renderSource === 'scanned' || !hasStrokeKey(strokeKey))) {
-        collectScannedContours(contours, state.scannedGlyphs[strokeKey], x, y, w, h, mapXY);
+        collectScannedContours(contours, state.scannedCanvases[strokeKey], x, y, w, h, mapXY);
         return;
       }
       const strokes = state.strokes[strokeKey];
@@ -2291,7 +2309,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       const padLeft = Math.round((1000 - glyphEm) / 2);
       const topY = Math.round(380 + glyphEm / 2);
       const mapXY = (cx, cy) => [padLeft + (cx / size) * glyphEm, topY - (cy / size) * glyphEm];
-      const radius = Math.max(15, (state.settings.strokeWidth / 54) * glyphEm * 0.52);
+      const radius = Math.max(15, (state.settings.strokeWidth / 600) * glyphEm * 0.52);
 
       const code = char.charCodeAt(0);
       if (hasStrokeKey('compat__' + char)) {
@@ -2344,7 +2362,8 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       }
       const isNarrow = EN_52.includes(char) || DIGITS_10.includes(char) || ASCII_SYM_32.includes(char);
       const adv = char === ' ' ? 360 : Math.round((isNarrow ? 640 : 960) + state.settings.tracking * 4);
-      return { char, codePoint: code, advanceWidth: adv, contours };
+      // JAMO-03: cmap/OTF need unicode; JAMO-04: keep stroke weight aligned with the pad/preview UI.
+      return { char, unicode: code, codePoint: code, advanceWidth: adv, contours };
     }
 
     function makeNotdefGlyphData() {
@@ -2821,7 +2840,9 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
         const tag = String.fromCharCode(dv.getUint8(base), dv.getUint8(base+1), dv.getUint8(base+2), dv.getUint8(base+3));
         if (tag === 'JAMO') continue;
         const offset = dv.getUint32(base + 8, false);
-        const length = dv.getUint32(base + 12, false);
+        const rawLength = dv.getUint32(base + 12, false);
+        // 'head' must be exactly 54 bytes; drop any 4-byte alignment padding.
+        const length = tag === 'head' ? Math.min(54, rawLength) : rawLength;
         tables.push({ tag, data: src.slice(offset, offset + length) });
       }
       tables.push({ tag: 'JAMO', data: jamoBytes });
