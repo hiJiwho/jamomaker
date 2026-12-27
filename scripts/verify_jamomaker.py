@@ -1,22 +1,29 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-jamomaker v3 자동 검증 하네스 (트랙 67 · v2 64체크 계승 + JAMO-09/10/11)
+jamomaker v4 자동 검증 하네스 (트랙 71 · v3 76체크 계승 + JAMO-12/13/14)
 ==========================================
 한 번의 명령으로 아래를 전부 검증한다.
 
-  1. 앱 로드(콘솔/페이지 오류 0) + 버전 표기(v5.6)
+  1. 앱 로드(콘솔 warning/error 0) + 버전 표기(v5.7)
+     + JAMO-13: Tailwind Play CDN 스크립트 제거 · 정적 인라인 CSS(preflight+utilities+미디어쿼리)
+       · 외부 요청 차단(오프라인)에서도 동일 레이아웃 적용
   2. 기본 프리셋 자모 전수 존재: 19초성 · 21중성 · 28종성(겹받침 포함) · 호환 자모 51자
   3. 11,172자 한글 음절: 분해→조합 라운드트립 + 글리프 비어있음 0 +
      "음절 윤곽 수 = 초성 + 중성 + 종성 윤곽 수" 성분 완전성 전수 검사
+     + JAMO-14: buildGlyphData 서브글리프 캐시 적중률·무효화 검증
   4. 프리셋 11,172자 전체 TTF/OTF 빌드(실제 UI 다운로드) + fontTools 검증:
      cmap 11,330자 · head 54바이트/체크섬 · JAMO 테이블 JSON · 모든 음절 비어있지 않은 윤곽
      + JAMO-10: 전체 OTF 빌드 가속(다운로드 포함 < 5초)
+     + JAMO-14: 단일 패스 JAMO 패킹(재패키징 생략) 바이트 동일 · TTF/OTF 빌드 가속 · 빌드 UX 상태
+       · 재진입 가드(더블클릭 1회 빌드)
   5. OMR 회전 샘플(90°/180° 자동 보정) 스캔 → 스캔 글리프 TTF:
      자동 회전·추출 수·서브픽셀 윤곽(4px 블록 사각형 0개, 구멍(hole) 보존)
      + JAMO-09: 스캔 마스크 128×128 · 윤곽-마스크 Dice 충실도
   6. JAMO-11: 모바일 390×844 6개 화면(home/setup/pad/pdf/scan/preview) 가로 오버플로우·
      버튼 잘림/줄바꿈·화면 밖 요소·소형 탭 대상 0 + 긴 폰트명 상태 수용
+  7. JAMO-12: 초소형 320×568 · 가로모드 844×390 6개 화면 감사(오버플로우·줄바꿈·버튼 잘림·
+     화면 밖 요소 0 · 소형 탭 대상 0) + 320px 긴 폰트명 상태 수용
 
 사용 예:
     python3 scripts/verify_jamomaker.py
@@ -396,13 +403,33 @@ def main():
     ck = Checker()
     report = {"html": str(html_path), "url": url, "started": time.strftime("%Y-%m-%d %H:%M:%S")}
     print(f"jamomaker verify harness\n  html : {html_path}\n  out  : {out_dir}\n", flush=True)
+    html_text = html_path.read_text(encoding="utf-8")
+
+    # ------------------------------------------------------------------
+    print("[0] JAMO-13 정적 Tailwind CSS 내장 검사", flush=True)
+    cdn_hits = html_text.count("cdn.tailwindcss.com") + html_text.count('src="https://cdn.tailwindcss.com')
+    ck.check("JAMO-13 Tailwind Play CDN 스크립트 제거 (cdn.tailwindcss.com 0회)", cdn_hits == 0,
+             f"cdn_occurrences={cdn_hits}")
+    m_css = re.search(r'<style id="tailwind-static">(.*?)</style>', html_text, re.S)
+    inline_css = m_css.group(1) if m_css else ""
+    css_ok = (len(inline_css) >= 15000
+              and "box-sizing:border-box" in inline_css
+              and ":after,:before{" in inline_css
+              and ".flex{" in inline_css and ".hidden{" in inline_css
+              and ".max-w-7xl" in inline_css and ".grid-cols-1" in inline_css
+              and ".sm\\:grid-cols-2" in inline_css
+              and "@media (min-width:640px)" in inline_css and "@media (min-width:1024px)" in inline_css)
+    ck.check("JAMO-13 인라인 Tailwind CSS 내장 (preflight · utilities · sm/lg 반응형 미디어쿼리)", css_ok,
+             f"inline_css={len(inline_css)} B · rules≈{inline_css.count('{')}")
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True, args=["--no-sandbox", "--disable-dev-shm-usage"])
         ctx = browser.new_context(viewport={"width": 1280, "height": 950}, accept_downloads=True)
         pg = ctx.new_page()
         errs = []
+        warns = []
         pg.on("console", lambda m: errs.append(("console.error", m.text[:400])) if m.type == "error" else None)
+        pg.on("console", lambda m: warns.append(("console.warning", m.text[:300])) if m.type == "warning" else None)
         pg.on("pageerror", lambda e: errs.append(("pageerror", str(e)[:600])))
         pg.goto(url, wait_until="load", timeout=60000)
         pg.wait_for_timeout(1500)
@@ -411,9 +438,10 @@ def main():
         print("[1] 앱 로드 · 기본 UI", flush=True)
         title = pg.title()
         ck.check("앱 로드 오류 0 (console.error/pageerror)", len(errs) == 0, str(errs[:3]))
-        ck.check("타이틀 버전 v5.6", "v5.6" in title, title)
-        ck.check("헤더 버전 배지 v5.6", pg.locator("header").inner_text().find("v5.6") >= 0 or
-                 pg.evaluate("document.body.innerText.includes('v5.6')"), "header badge")
+        ck.check("JAMO-13 로드 콘솔 warning 0 (Tailwind Play CDN 프로덕션 경고 제거)", len(warns) == 0, str(warns[:3]))
+        ck.check("타이틀 버전 v5.7", "v5.7" in title, title)
+        ck.check("헤더 버전 배지 v5.7", pg.locator("header").inner_text().find("v5.7") >= 0 or
+                 pg.evaluate("document.body.innerText.includes('v5.7')"), "header badge")
 
         # ------------------------------------------------------------------
         print("[2] 기본 프리셋 자모 전수 존재 (JAMO-06)", flush=True)
@@ -457,6 +485,17 @@ def main():
           out.componentMismatch = compBad;
           out.componentMismatchExamples = compBadExamples;
           out.sampleSyllableContours = ['개','게','괘','궤','닭','값','앉','핥','읊','가'].map(ch => ch + ':' + buildGlyphData(ch).contours.length);
+          // JAMO-14: sub-glyph contour cache effectiveness over the 11,172-syllable sweep
+          if (typeof _jamoContourStats !== 'undefined' && typeof invalidateGlyphCaches === 'function') {
+            out.glyphCache = { hits: _jamoContourStats.hits, misses: _jamoContourStats.misses, size: (typeof _jamoContourCache !== 'undefined' ? _jamoContourCache.size : -1) };
+            out.glyphCacheHitRate = +(_jamoContourStats.hits / Math.max(1, _jamoContourStats.hits + _jamoContourStats.misses)).toFixed(4);
+            const c32 = JSON.stringify(buildGlyphData('가').contours);
+            state.settings.strokeWidth = 46; invalidateGlyphCaches();
+            const c46 = JSON.stringify(buildGlyphData('가').contours);
+            state.settings.strokeWidth = 32; invalidateGlyphCaches();
+            const c32b = JSON.stringify(buildGlyphData('가').contours);
+            out.cacheInvalidation = { changed: c32 !== c46, restored: c32 === c32b };
+          }
           return out;
         }""")
         report["preset"] = preset
@@ -471,6 +510,13 @@ def main():
         ck.check("11,172 음절 성분 완전성(윤곽수=초성+중성+종성)", preset["componentMismatch"] == 0,
                  f"mismatch={preset['componentMismatch']} {preset['componentMismatchExamples']}")
         ck.info("대표 음절 윤곽 수", " ".join(preset["sampleSyllableContours"]))
+        gcache = preset.get("glyphCache") or {}
+        ck.check("JAMO-14 buildGlyphData 서브글리프 캐시 적중률 ≥ 95% (11,172 음절 전수)",
+                 preset.get("glyphCacheHitRate", 0) >= 0.95 and gcache.get("misses", 99999) <= 1000,
+                 f"hits={gcache.get('hits')} misses={gcache.get('misses')} rate={preset.get('glyphCacheHitRate')} cacheSize={gcache.get('size')}")
+        inv = preset.get("cacheInvalidation") or {}
+        ck.check("JAMO-14 캐시 무효화 (굵기 변경→윤곽 갱신 · 복원→동일 윤곽)",
+                 bool(inv.get("changed")) and bool(inv.get("restored")), json.dumps(inv))
 
         # ------------------------------------------------------------------
         print("[3] 프리셋 11,172자 전체 TTF/OTF 빌드 + fontTools 검증", flush=True)
@@ -480,9 +526,29 @@ def main():
         pg.wait_for_timeout(400)
         pg.uncheck("#chk-subset-ksx")
         pg.wait_for_timeout(100)
+        pack = pg.evaluate("""() => {
+          const chars = [' '].concat(COMPAT_JAMO_51, EN_52, SP_54, getKsx1001Chars());
+          const uniq = Array.from(new Set(chars));
+          const items = [makeNotdefGlyphData()];
+          for (const ch of uniq) items.push(buildGlyphData(ch));
+          const jamo = getEmbeddedProjectBytes();
+          const a = new Uint8Array(compileTrueTypeBuffer('PackCheck', items, jamo));
+          const b = new Uint8Array(injectJamoTableIntoSfnt(compileTrueTypeBuffer('PackCheck', items), jamo));
+          let same = a.length === b.length;
+          if (same) for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) { same = false; break; }
+          return { same, len: a.length, glyphs: items.length };
+        }""")
+        ck.check("JAMO-14 단일 패스 JAMO 패킹 (TTF: compile(jamo) == injectJamoTableIntoSfnt 바이트 동일)",
+                 bool(pack.get("same")), json.dumps(pack))
+        t_ttf = time.time()
         ttf_path, ttf_status = download_ttf(pg, out_dir, "verify_preset_full.jamo.ttf", "ttf")
+        ttf_wall_ms = int((time.time() - t_ttf) * 1000)
+        report["preset_ttf_build_ms"] = ttf_wall_ms
         ck.check("프리셋 전체 TTF 빌드 완료(11,331글리프)", "11331글리프" in ttf_status and "완료!" in ttf_status,
                  f"{ttf_status} · {os.path.getsize(ttf_path)} B")
+        m_ttf_ms = re.search(r"· (\d+) ms\)", ttf_status)
+        ttf_app_ms = int(m_ttf_ms.group(1)) if m_ttf_ms else None
+        report["preset_ttf_app_ms"] = ttf_app_ms
         report["preset_ttf"] = validate_font(ttf_path, "ttf", ck, "프리셋TTF", expect_preset_strokes=True)
 
         t_otf = time.time()
@@ -493,7 +559,33 @@ def main():
                  f"{otf_status} · {os.path.getsize(otf_path)} B")
         ck.check("JAMO-10 전체 OTF 빌드 가속(다운로드 포함 < 5,000 ms)", otf_wall_ms < 5000,
                  f"{otf_wall_ms} ms · {os.path.getsize(otf_path)} B")
+        m_otf_ms = re.search(r"· (\d+) ms\)", otf_status)
+        otf_app_ms = int(m_otf_ms.group(1)) if m_otf_ms else None
+        report["preset_otf_app_ms"] = otf_app_ms
+        ck.check("JAMO-14 전체 TTF/OTF 빌드 앱 보고 소요시간 < 5,000 ms (서브글리프 캐시 · 단일 패스 JAMO 패킹 적용)",
+                 ttf_app_ms is not None and otf_app_ms is not None and ttf_app_ms < 5000 and otf_app_ms < 5000,
+                 f"TTF {ttf_app_ms} ms (wall {ttf_wall_ms} ms) · OTF {otf_app_ms} ms (wall {otf_wall_ms} ms)")
         report["preset_otf"] = validate_font(otf_path, "otf", ck, "프리셋OTF", expect_preset_strokes=True)
+        bstats = pg.evaluate("""() => ({ last: window.__jamomakerLastBuild || null,
+          btnText: document.getElementById('btn-build-font').textContent, btnDisabled: document.getElementById('btn-build-font').disabled,
+          statusText: document.getElementById('build-status').textContent, building: isBuildingFont })""")
+        report["last_build"] = bstats.get("last")
+        ck.check("JAMO-14 빌드 완료 UX (소요시간 ms 표시 · 버튼 복원 · __jamomakerLastBuild 기록)",
+                 bool(bstats.get("last")) and bstats["last"].get("format") == "otf" and bstats["last"].get("glyphs") == 11331
+                 and bstats["last"].get("totalMs", 0) > 0 and " ms)" in bstats.get("statusText", "")
+                 and "폰트 빌드 및 다운로드" in bstats.get("btnText", "") and bstats.get("btnDisabled") is False
+                 and bstats.get("building") is False,
+                 json.dumps(bstats, ensure_ascii=False)[:260])
+        guard = pg.evaluate("""async () => {
+          const orig = window.downloadBlob; let calls = 0; window.downloadBlob = () => { calls++; };
+          const p1 = buildAndDownloadFont(); const p2 = buildAndDownloadFont();
+          await Promise.all([p1, p2]);
+          window.downloadBlob = orig;
+          return { calls, building: isBuildingFont, disabled: document.getElementById('btn-build-font').disabled };
+        }""")
+        ck.check("JAMO-14 빌드 재진입 가드 (더블클릭해도 빌드 1회)",
+                 guard.get("calls") == 1 and guard.get("building") is False and guard.get("disabled") is False,
+                 json.dumps(guard))
 
         if args.keep_page_screenshots:
             pg.screenshot(path=str(out_dir / "verify_preset_built.png"))
@@ -682,6 +774,7 @@ def main():
         mctx = browser.new_context(viewport={"width": 390, "height": 844}, accept_downloads=True, is_mobile=True, has_touch=True)
         mpg = mctx.new_page()
         mpg.on("console", lambda m: errs.append(("mobile.console.error", m.text[:300])) if m.type == "error" else None)
+        mpg.on("console", lambda m: warns.append(("mobile.console.warning", m.text[:300])) if m.type == "warning" else None)
         mpg.on("pageerror", lambda e: errs.append(("mobile.pageerror", str(e)[:400])))
         mpg.goto(url, wait_until="load", timeout=60000)
         mpg.wait_for_timeout(1400)
@@ -740,7 +833,116 @@ def main():
         report["mobile"] = mobile_report
         mctx.close()
 
+        # ------------------------------------------------------------------
+        # JAMO-12: 초소형 320×568 · 가로모드 844×390 6개 화면 감사
+        # ------------------------------------------------------------------
+        for (cvw, cvh) in [(320, 568), (844, 390)]:
+            print(f"[6] JAMO-12 초소형/가로모드 {cvw}x{cvh} 반응형 점검", flush=True)
+            cctx = browser.new_context(viewport={"width": cvw, "height": cvh}, accept_downloads=True, is_mobile=True, has_touch=True)
+            cpg = cctx.new_page()
+            cpg.on("console", lambda m, w=cvw, h=cvh: errs.append((f"{w}x{h}.console.error", m.text[:300])) if m.type == "error" else None)
+            cpg.on("console", lambda m, w=cvw, h=cvh: warns.append((f"{w}x{h}.console.warning", m.text[:300])) if m.type == "warning" else None)
+            cpg.on("pageerror", lambda e, w=cvw, h=cvh: errs.append((f"{w}x{h}.pageerror", str(e)[:400])))
+            cpg.goto(url, wait_until="load", timeout=60000)
+            cpg.wait_for_timeout(1400)
+            compact = {}
+            tiny_total = 0
+
+            def c_snap(name, pg=cpg, report_map=compact, w=cvw, h=cvh):
+                nonlocal tiny_total
+                pg.wait_for_timeout(300)
+                pg.evaluate("window.scrollTo(0, 0)")
+                pg.wait_for_timeout(100)
+                a = pg.evaluate(MOBILE_AUDIT_JS)
+                report_map[name] = {k: a[k] for k in ("overflowX", "scrollWidth", "innerWidth", "offenders", "wrappedShortButtons", "clippedButtons", "tinyTargets")}
+                tiny_total += len(a["tinyTargets"])
+                bad = len(a["offenders"]) + len(a["wrappedShortButtons"]) + len(a["clippedButtons"])
+                ck.check(f"JAMO-12 {w}×{h} {name}: 가로 오버플로우 0 · 화면 밖 요소 0 · 버튼 잘림/줄바꿈 0",
+                         a["overflowX"] <= 0 and bad == 0,
+                         f"overflowX={a['overflowX']} offenders={len(a['offenders'])} wrapped={len(a['wrappedShortButtons'])} clipped={len(a['clippedButtons'])}")
+                return a
+
+            c_snap("home")
+            cpg.click("#btn-home-new"); cpg.wait_for_timeout(300)
+            cpg.fill("#setup-font-name", "LongNameMobileTest2026")
+            cpg.locator("#setup-font-name").dispatch_event("input"); cpg.wait_for_timeout(120)
+            for _ in range(3):
+                cpg.click("#btn-wiz-next"); cpg.wait_for_timeout(220)
+            c_snap("setup")
+            cpg.click("#btn-start-tablet"); cpg.wait_for_timeout(400)
+            c_snap("pad")
+            cpg.click("#btn-pad-to-export"); cpg.wait_for_timeout(450)
+            c_snap("preview")
+            if cvw == 320:
+                cstate = cpg.evaluate("""async () => {
+                  document.getElementById('export-font-name').value = 'LongNameMobileTest2026';
+                  document.getElementById('chk-subset-ksx').checked = true;
+                  const orig = window.downloadBlob; window.downloadBlob = () => {};
+                  await buildAndDownloadFont();
+                  window.downloadBlob = orig;
+                  showToast('"LongNameMobileTest2026" 복원 완료! 바로 수정하고 다시 조립하세요.');
+                  const vw = window.innerWidth;
+                  const st = document.getElementById('build-status').getBoundingClientRect();
+                  const ts = document.getElementById('toast').getBoundingClientRect();
+                  return { vw, scrollWidth: document.documentElement.scrollWidth,
+                           status: {left: Math.round(st.left), right: Math.round(st.right), h: Math.round(st.height), text: document.getElementById('build-status').textContent},
+                           toast: {left: Math.round(ts.left), right: Math.round(ts.right), top: Math.round(ts.top), bottom: Math.round(ts.bottom), h: Math.round(ts.height)} };
+                }""")
+                compact["long_state"] = cstate
+                ck.check("JAMO-12 320×568 긴 폰트명(24자) 빌드 상태·토스트 320px 안에 수용",
+                         cstate["scrollWidth"] <= cstate["vw"] and 0 <= cstate["status"]["left"] and cstate["status"]["right"] <= cstate["vw"]
+                         and 0 <= cstate["toast"]["left"] and cstate["toast"]["right"] <= cstate["vw"] and cstate["toast"]["top"] >= 0,
+                         json.dumps(cstate, ensure_ascii=False)[:220])
+                cpg.evaluate("clearTimeout(window._toastTimer); document.getElementById('toast').classList.remove('opacity-100'); document.getElementById('toast').classList.add('opacity-0'); window.scrollTo(0,0)")
+            cpg.evaluate("switchMode('pdf')"); cpg.wait_for_timeout(400)
+            c_snap("pdf")
+            cpg.evaluate("switchMode('scan')"); cpg.wait_for_timeout(300)
+            cpg.evaluate("runSyntheticRotatedDemo()"); cpg.wait_for_timeout(600)
+            c_snap("scan")
+            ck.check(f"JAMO-12 {cvw}×{cvh} 탭 대상(버튼·라벨) 28px 미만 0개", tiny_total == 0, f"tiny={tiny_total}")
+            report[f"compact_{cvw}x{cvh}"] = compact
+            cctx.close()
+
+        # ------------------------------------------------------------------
+        # JAMO-13: 오프라인(외부 요청 차단)에서도 인라인 CSS 레이아웃 적용 확인
+        # ------------------------------------------------------------------
+        print("[7] JAMO-13 오프라인(외부 요청 차단) 인라인 CSS 레이아웃 확인", flush=True)
+        def offline_layout(vw, vh):
+            octx = browser.new_context(viewport={"width": vw, "height": vh})
+            opg = octx.new_page()
+            opg.route("**/*", lambda route: route.continue_() if route.request.url.startswith("file:") else route.abort())
+            opg.goto(url, wait_until="load", timeout=60000)
+            opg.wait_for_timeout(900)
+            res = opg.evaluate("""() => {
+              const cs = (sel) => getComputedStyle(document.querySelector(sel));
+              const st = document.getElementById('tailwind-static');
+              return {
+                headerPosition: cs('header').position, headerInnerDisplay: cs('header > div').display,
+                setupDisplay: cs('#view-setup').display, homeDisplay: cs('#view-home').display,
+                toastPosition: cs('#toast').position,
+                gridCols: cs('#view-home .grid').gridTemplateColumns.split(' ').length,
+                h1FontSize: cs('#view-home h1').fontSize,
+                cardRadius: cs('#view-home .grid > button').borderRadius,
+                maxW: cs('main').maxWidth,
+                staticRules: st && st.sheet ? st.sheet.cssRules.length : 0
+              };
+            }""")
+            octx.close()
+            return res
+        off_wide = offline_layout(1280, 950)
+        off_narrow = offline_layout(320, 568)
+        off_ok = (off_wide["headerPosition"] == "sticky" and off_wide["headerInnerDisplay"] == "flex"
+                  and off_wide["setupDisplay"] == "none" and off_wide["homeDisplay"] == "block"
+                  and off_wide["toastPosition"] == "fixed" and off_wide["gridCols"] == 2
+                  and off_wide["h1FontSize"] == "30px" and off_wide["cardRadius"] == "16px"
+                  and off_wide["maxW"] == "1280px" and off_narrow["gridCols"] == 1
+                  and off_narrow["h1FontSize"] == "24px" and off_wide["staticRules"] >= 200)
+        report["offline_css"] = {"wide": off_wide, "narrow": off_narrow}
+        ck.check("JAMO-13 오프라인(외부 요청 차단) 인라인 CSS 레이아웃 적용 (sticky header · hidden none · 1280 2단/320 1단 그리드 · rounded-2xl 16px · 규칙 ≥200)",
+                 off_ok, json.dumps({"wide": off_wide, "narrow": off_narrow}, ensure_ascii=False)[:280])
+
         ck.check("실행 중 콘솔/page 오류 0", len(errs) == 0, str(errs[:3]))
+        ck.check("JAMO-13 전체 실행 콘솔 warning 0 (데스크톱 빌드·스캔 + 390·320·844×390)", len(warns) == 0, str(warns[:3]))
         browser.close()
 
     report["checks"] = ck.results
