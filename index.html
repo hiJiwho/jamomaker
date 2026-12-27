@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>자모메이커 v5.3 — 시드 QR · 흑백 원고지 PDF · 한글 폰트 제작기</title>
+  <title>자모메이커 v5.4 — 시드 QR · 흑백 원고지 PDF · 한글 폰트 제작기</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
@@ -582,19 +582,114 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       return String.fromCharCode(0xAC00 + CHO_LIST.indexOf(cho) * 588 + JUNG_LIST.indexOf(jung) * 28 + JONG_LIST.indexOf(jong));
     }
 
+
+    const COMP_VOWELS = ['ㅘ', 'ㅙ', 'ㅚ', 'ㅝ', 'ㅞ', 'ㅟ', 'ㅢ'];
+    const HANGUL_BOX_METRICS = {
+      LR2: { x: 0.58 }, TB2: { y: 0.58 }, C2: { x: 0.56, y: 0.55 },
+      LRT3: { x: 0.58, jongY: 0.60 }, TMB3: { choY: 0.42, jongY: 0.66 },
+      C3: { x: 0.56, y: 0.43, jongY: 0.64 }
+    };
+    const HANGUL_SPLIT_CACHE = new Map();
+    const O_HORIZ_VOWELS = new Set(['ㅗ', 'ㅛ', 'ㅘ', 'ㅙ', 'ㅚ']);
+    let _measureCanvas = null;
+
+    function _findBestValley(proj, lo, hi, fallbackIdx) {
+      const a=Math.max(0,Math.floor(lo)), b=Math.min(proj.length-1,Math.ceil(hi));
+      if(a>=b) return fallbackIdx;
+      let min=Infinity;
+      for(let i=a;i<=b;i++) if(proj[i]<min) min=proj[i];
+      const tol=min===0?0:Math.max(1,Math.round(min*0.25));
+      let best=fallbackIdx, scoreBest=-Infinity, i=a;
+      while(i<=b){
+        if(proj[i]<=min+tol){
+          let j=i; while(j+1<=b&&proj[j+1]<=min+tol) j++;
+          const mid=(i+j)/2, score=(j-i+1)*2.5-Math.abs(mid-fallbackIdx)*0.15;
+          if(score>scoreBest){scoreBest=score;best=mid;} i=j+1;
+        } else i++;
+      }
+      return best;
+    }
+    function _findHorizVowelSplit(rp,yTop,yBot,isOVowel,fallbackIdx){
+      const a=Math.max(0,Math.floor(yTop)), b=Math.min(rp.length-1,Math.ceil(yBot));
+      if(a>=b) return fallbackIdx;
+      const barLo=Math.floor(a+(b-a)*(isOVowel?0.45:0.35));
+      let barY=barLo, barMax=-1;
+      for(let y=barLo;y<=b;y++) if(rp[y]>barMax){barMax=rp[y];barY=y;}
+      if(isOVowel){
+        const lo=a+(barY-a)*0.45, hi=Math.max(lo+1,barY-2);
+        return _findBestValley(rp,lo,hi,(lo+hi)/2);
+      }
+      const lo=a+(barY-a)*0.35, hi=Math.max(lo+1,barY-1);
+      return _findBestValley(rp,lo,hi,barY-3);
+    }
+    function getHangulSplitMetrics(ch,target='pad'){
+      const info=splitHangulSyllable(ch); if(!info) return null;
+      const key=target+':'+ch;
+      if(HANGUL_SPLIT_CACHE.has(key)) return HANGUL_SPLIT_CACHE.get(key);
+      const fallback=Object.assign({},HANGUL_BOX_METRICS[info.layout]);
+      try{
+        if(!_measureCanvas){_measureCanvas=document.createElement('canvas');_measureCanvas.width=128;_measureCanvas.height=128;}
+        const N=128,ctx=_measureCanvas.getContext('2d',{willReadFrequently:true});
+        const fontPx=target==='pad'?Math.round(N*280/520):Math.round(N*0.74);
+        const yOff=target==='pad'?N*10/520:N*0.02;
+        ctx.clearRect(0,0,N,N);ctx.fillStyle='#000';
+        ctx.font=\`800 \${fontPx}px "Noto Sans KR", "Inter", sans-serif\`;
+        ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(ch,N/2,N/2+yOff);
+        const data=ctx.getImageData(0,0,N,N).data;
+        let minX=N,maxX=-1,minY=N,maxY=-1;
+        for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(data[(y*N+x)*4+3]>40){
+          if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;
+        }
+        if(maxX<=minX+8||maxY<=minY+8){HANGUL_SPLIT_CACHE.set(key,fallback);return fallback;}
+        const bw=maxX-minX,bh=maxY-minY,isO=O_HORIZ_VOWELS.has(info.jung);
+        const colProj=(y0,y1)=>{const p=new Int32Array(N);for(let x=0;x<N;x++)for(let y=Math.max(0,Math.floor(y0));y<=Math.min(N-1,Math.ceil(y1));y++)if(data[(y*N+x)*4+3]>40)p[x]++;return p;};
+        const rowProj=(x0,x1)=>{const p=new Int32Array(N);for(let y=0;y<N;y++)for(let x=Math.max(0,Math.floor(x0));x<=Math.min(N-1,Math.ceil(x1));x++)if(data[(y*N+x)*4+3]>40)p[y]++;return p;};
+        const spanY=(rp,lim)=>{let lo=N,hi=-1;for(let y=0;y<=Math.min(N-1,Math.ceil(lim));y++)if(rp[y]>0){if(y<lo)lo=y;if(y>hi)hi=y;}return hi>lo?[lo,hi]:[minY,Math.min(N-1,Math.ceil(lim))];};
+        const res=Object.assign({},fallback);
+        if(info.layout==='LR2'){
+          const lo=minX+bw*(DOUBLE_CHOS.has(info.cho)?0.52:0.42),hi=minX+bw*(TWO_STEM_VOWELS.has(info.jung)?0.76:0.88);
+          res.x=Math.max(0.36,Math.min(0.76,_findBestValley(colProj(minY,maxY),lo,hi,minX+bw*0.62)/N));
+        }else if(info.layout==='TB2'){
+          res.y=Math.max(0.32,Math.min(0.74,_findHorizVowelSplit(rowProj(minX,maxX),minY,maxY,isO,minY+bh*0.58)/N));
+        }else if(info.layout==='C2'){
+          const bx=_findBestValley(colProj(minY,maxY),minX+bw*0.48,minX+bw*0.92,minX+bw*0.72);
+          res.x=Math.max(0.38,Math.min(0.78,bx/N));
+          const rp=rowProj(minX,bx),[loY,hiY]=spanY(rp,maxY);
+          res.y=Math.max(0.30,Math.min(0.74,_findHorizVowelSplit(rp,loY,hiY,isO,loY+(hiY-loY)*0.62)/N));
+        }else if(info.layout==='LRT3'){
+          const jy=_findBestValley(rowProj(minX,maxX),minY+bh*0.48,minY+bh*0.74,minY+bh*0.60);
+          res.jongY=Math.max(0.46,Math.min(0.76,jy/N));
+          const lo=minX+bw*(DOUBLE_CHOS.has(info.cho)?0.52:0.42),hi=minX+bw*(TWO_STEM_VOWELS.has(info.jung)?0.76:0.88);
+          res.x=Math.max(0.36,Math.min(0.76,_findBestValley(colProj(minY,jy),lo,hi,minX+bw*0.62)/N));
+        }else if(info.layout==='TMB3'){
+          const rp=rowProj(minX,maxX),jy=_findBestValley(rp,minY+bh*0.52,minY+bh*0.76,minY+bh*0.64);
+          res.jongY=Math.max(0.48,Math.min(0.78,jy/N));
+          const cy=_findHorizVowelSplit(rp,minY,jy,isO,minY+(jy-minY)*0.58);
+          res.choY=Math.max(0.26,Math.min(res.jongY-0.08,cy/N));
+        }else if(info.layout==='C3'){
+          const jy=_findBestValley(rowProj(minX,maxX),minY+bh*0.52,minY+bh*0.76,minY+bh*0.64);
+          res.jongY=Math.max(0.48,Math.min(0.78,jy/N));
+          const bx=_findBestValley(colProj(minY,jy),minX+bw*0.48,minX+bw*0.92,minX+bw*0.72);
+          res.x=Math.max(0.38,Math.min(0.78,bx/N));
+          const rp=rowProj(minX,bx),[loY,hiY]=spanY(rp,jy);
+          const by=_findHorizVowelSplit(rp,loY,hiY,isO,loY+(hiY-loY)*0.60);
+          res.y=Math.max(0.26,Math.min(res.jongY-0.08,by/N));
+        }
+        HANGUL_SPLIT_CACHE.set(key,res);return res;
+      }catch(e){HANGUL_SPLIT_CACHE.set(key,fallback);return fallback;}
+    }
+
     function splitHangulSyllable(ch) {
-      const code = ch.charCodeAt(0);
-      if (code < 0xAC00 || code > 0xD7A3) return null;
-      const idx = code - 0xAC00;
-      const cho = CHO_LIST[Math.floor(idx / 588)];
-      const jung = JUNG_LIST[Math.floor((idx % 588) / 28)];
-      const jong = JONG_LIST[idx % 28];
-      const isVert = VERT_VOWELS.includes(jung);
-      const hasJong = jong !== '';
-      // Elementary-school variable cell layout:
-      // LR2 (가), TB2 (고), LRT3 (강), TMB3 (공)
-      const layout = hasJong ? (isVert ? 'LRT3' : 'TMB3') : (isVert ? 'LR2' : 'TB2');
-      return { cho, jung, jong, isVert, hasJong, layout };
+      const code=ch.charCodeAt(0);
+      if(code<0xAC00||code>0xD7A3)return null;
+      const idx=code-0xAC00,cho=CHO_LIST[Math.floor(idx/588)];
+      const jung=JUNG_LIST[Math.floor((idx%588)/28)],jong=JONG_LIST[idx%28];
+      const isVert=VERT_VOWELS.includes(jung),isComp=COMP_VOWELS.includes(jung),hasJong=jong!=='';
+      let layout;
+      if(isComp)layout=hasJong?'C3':'C2';
+      else if(isVert)layout=hasJong?'LRT3':'LR2';
+      else layout=hasJong?'TMB3':'TB2';
+      return {cho,jung,jong,isVert,isComp,hasJong,layout};
     }
 
     function generateKorean160(seed) {
@@ -1147,23 +1242,26 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
         ctx.setLineDash([4, 4]);
 
         if (guideMode === 'hangul_var') {
-          const info = splitHangulSyllable(glyph);
-          if (info) {
-            if (info.layout === 'LR2') {
-              ctx.beginPath(); ctx.moveTo(ix + iw * 0.5, iy); ctx.lineTo(ix + iw * 0.5, iy + ih); ctx.stroke();
-            } else if (info.layout === 'TB2') {
-              ctx.beginPath(); ctx.moveTo(ix, iy + ih * 0.5); ctx.lineTo(ix + iw, iy + ih * 0.5); ctx.stroke();
-            } else if (info.layout === 'LRT3') {
-              ctx.beginPath();
-              ctx.moveTo(ix, iy + ih * 0.56); ctx.lineTo(ix + iw, iy + ih * 0.56);
-              ctx.moveTo(ix + iw * 0.5, iy); ctx.lineTo(ix + iw * 0.5, iy + ih * 0.56);
-              ctx.stroke();
-            } else if (info.layout === 'TMB3') {
-              ctx.beginPath();
-              ctx.moveTo(ix, iy + ih * 0.34); ctx.lineTo(ix + iw, iy + ih * 0.34);
-              ctx.moveTo(ix, iy + ih * 0.65); ctx.lineTo(ix + iw, iy + ih * 0.65);
-              ctx.stroke();
+          const info=splitHangulSyllable(glyph);
+          if(info){
+            const m=getHangulSplitMetrics(glyph,'box');ctx.beginPath();
+            if(info.layout==='LR2'){ctx.moveTo(ix+iw*m.x,iy);ctx.lineTo(ix+iw*m.x,iy+ih);}
+            else if(info.layout==='TB2'){ctx.moveTo(ix,iy+ih*m.y);ctx.lineTo(ix+iw,iy+ih*m.y);}
+            else if(info.layout==='C2'){
+              ctx.moveTo(ix+iw*m.x,iy);ctx.lineTo(ix+iw*m.x,iy+ih*m.y);
+              ctx.moveTo(ix,iy+ih*m.y);ctx.lineTo(ix+iw*m.x,iy+ih*m.y);
+            }else if(info.layout==='LRT3'){
+              ctx.moveTo(ix,iy+ih*m.jongY);ctx.lineTo(ix+iw,iy+ih*m.jongY);
+              ctx.moveTo(ix+iw*m.x,iy);ctx.lineTo(ix+iw*m.x,iy+ih*m.jongY);
+            }else if(info.layout==='TMB3'){
+              ctx.moveTo(ix,iy+ih*m.choY);ctx.lineTo(ix+iw,iy+ih*m.choY);
+              ctx.moveTo(ix,iy+ih*m.jongY);ctx.lineTo(ix+iw,iy+ih*m.jongY);
+            }else if(info.layout==='C3'){
+              ctx.moveTo(ix+iw*m.x,iy);ctx.lineTo(ix+iw*m.x,iy+ih*m.y);
+              ctx.moveTo(ix,iy+ih*m.y);ctx.lineTo(ix+iw*m.x,iy+ih*m.y);
+              ctx.moveTo(ix,iy+ih*m.jongY);ctx.lineTo(ix+iw,iy+ih*m.jongY);
             }
+            ctx.stroke();
           }
         } else if (guideMode === 'en_4line') {
           ctx.setLineDash([]);
@@ -1751,46 +1849,46 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
 
     function renderPadGrid() { /* simplified in v5.3: seed-only pad */ }
 
-    function splitAndRegisterSeedStrokes(ch, strokes) {
-      state.seedStrokes[ch] = strokes;
-      const info = splitHangulSyllable(ch);
-      if (!info) {
-        const k = COMPAT_JAMO_51.includes(ch) ? 'compat__' + ch : ch;
-        state.strokes[k] = strokes;
-        return;
-      }
-      // Split Hangul syllable strokes by elementary-school variable box regions!
-      const choS = [], jungS = [], jongS = [];
-      const normInBox = (pts, bx, by, bw, bh) => pts.map(([x, y]) => [
-        Math.max(0.04, Math.min(0.96, (x - bx) / bw)),
-        Math.max(0.04, Math.min(0.96, (y - by) / bh))
+    function splitAndRegisterSeedStrokes(ch,strokes){
+      state.seedStrokes[ch]=strokes;
+      const info=splitHangulSyllable(ch);
+      if(!info){const k=COMPAT_JAMO_51.includes(ch)?'compat__'+ch:ch;state.strokes[k]=strokes;return;}
+      const choS=[],jungS=[],jongS=[];
+      const normInBox=(pts,bx,by,bw,bh)=>pts.map(([x,y])=>[
+        Math.max(0.04,Math.min(0.96,(x-bx)/bw)),Math.max(0.04,Math.min(0.96,(y-by)/bh))
       ]);
-      (strokes || []).forEach(pts => {
-        if (!pts.length) return;
-        let sx = 0, sy = 0;
-        pts.forEach(([x, y]) => { sx += x; sy += y; });
-        const cx = sx / pts.length, cy = sy / pts.length;
-        if (info.layout === 'LR2') {
-          if (cx < 0.50) choS.push(normInBox(pts, 0.04, 0.04, 0.46, 0.92));
-          else jungS.push(normInBox(pts, 0.50, 0.04, 0.46, 0.92));
-        } else if (info.layout === 'TB2') {
-          if (cy < 0.50) choS.push(normInBox(pts, 0.04, 0.04, 0.92, 0.46));
-          else jungS.push(normInBox(pts, 0.04, 0.50, 0.92, 0.46));
-        } else if (info.layout === 'LRT3') {
-          if (cy >= 0.56) jongS.push(normInBox(pts, 0.04, 0.56, 0.92, 0.40));
-          else if (cx < 0.50) choS.push(normInBox(pts, 0.04, 0.04, 0.46, 0.52));
-          else jungS.push(normInBox(pts, 0.50, 0.04, 0.46, 0.52));
-        } else {
-          if (cy < 0.34) choS.push(normInBox(pts, 0.04, 0.04, 0.92, 0.30));
-          else if (cy < 0.65) jungS.push(normInBox(pts, 0.04, 0.34, 0.92, 0.31));
-          else jongS.push(normInBox(pts, 0.04, 0.65, 0.92, 0.31));
+      (strokes||[]).forEach(pts=>{
+        if(!pts.length)return;
+        let sx=0,sy=0;pts.forEach(([x,y])=>{sx+=x;sy+=y;});
+        const cx=sx/pts.length,cy=sy/pts.length,m=getHangulSplitMetrics(ch);
+        if(info.layout==='LR2'){
+          if(cx<m.x)choS.push(normInBox(pts,0.04,0.04,m.x-0.04,0.92));
+          else jungS.push(normInBox(pts,m.x,0.04,0.96-m.x,0.92));
+        }else if(info.layout==='TB2'){
+          if(cy<m.y)choS.push(normInBox(pts,0.04,0.04,0.92,m.y-0.04));
+          else jungS.push(normInBox(pts,0.04,m.y,0.92,0.96-m.y));
+        }else if(info.layout==='C2'){
+          if(cx<m.x&&cy<m.y)choS.push(normInBox(pts,0.04,0.04,m.x-0.04,m.y-0.04));
+          else jungS.push(normInBox(pts,0.04,0.04,0.92,0.92));
+        }else if(info.layout==='LRT3'){
+          if(cy>=m.jongY)jongS.push(normInBox(pts,0.04,m.jongY,0.92,0.96-m.jongY));
+          else if(cx<m.x)choS.push(normInBox(pts,0.04,0.04,m.x-0.04,m.jongY-0.04));
+          else jungS.push(normInBox(pts,m.x,0.04,0.96-m.x,m.jongY-0.04));
+        }else if(info.layout==='C3'){
+          if(cy>=m.jongY)jongS.push(normInBox(pts,0.04,m.jongY,0.92,0.96-m.jongY));
+          else if(cx<m.x&&cy<m.y)choS.push(normInBox(pts,0.04,0.04,m.x-0.04,m.y-0.04));
+          else jungS.push(normInBox(pts,0.04,0.04,0.92,m.jongY-0.04));
+        }else{
+          if(cy<m.choY)choS.push(normInBox(pts,0.04,0.04,0.92,m.choY-0.04));
+          else if(cy<m.jongY)jungS.push(normInBox(pts,0.04,m.choY,0.92,m.jongY-m.choY));
+          else jongS.push(normInBox(pts,0.04,m.jongY,0.92,0.96-m.jongY));
         }
       });
-      const choKey = info.isVert ? info.cho : (info.cho + '__top');
-      const jungKey = info.hasJong ? (info.jung + '__vjong') : info.jung;
-      if (choS.length) state.strokes[choKey] = choS;
-      if (jungS.length) state.strokes[jungKey] = jungS;
-      if (info.hasJong && jongS.length) state.strokes[info.jong + '__jong'] = jongS;
+      const choKey=info.isVert?info.cho:info.cho+'__top';
+      const jungKey=info.hasJong?info.jung+'__vjong':info.jung;
+      if(choS.length)state.strokes[choKey]=choS;
+      if(jungS.length)state.strokes[jungKey]=jungS;
+      if(info.hasJong&&jongS.length)state.strokes[info.jong+'__jong']=jongS;
     }
 
     function drawSmoothStroke(ctx, pts, boxX, boxY, boxW, boxH, lineWidth) {
@@ -1834,35 +1932,36 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       const ch = state.selectedChar;
       const info = splitHangulSyllable(ch);
 
-      // Guides tailored to current seed glyph
-      ctx.save();
-      ctx.strokeStyle = '#d1d5db'; ctx.lineWidth = 2; ctx.setLineDash([8, 8]);
-      if (info) {
-        if (info.layout === 'LR2') {
-          ctx.beginPath(); ctx.moveTo(W * 0.5, 24); ctx.lineTo(W * 0.5, H - 24); ctx.stroke();
-        } else if (info.layout === 'TB2') {
-          ctx.beginPath(); ctx.moveTo(24, H * 0.5); ctx.lineTo(W - 24, H * 0.5); ctx.stroke();
-        } else if (info.layout === 'LRT3') {
-          ctx.beginPath();
-          ctx.moveTo(24, H * 0.56); ctx.lineTo(W - 24, H * 0.56);
-          ctx.moveTo(W * 0.5, 24); ctx.lineTo(W * 0.5, H * 0.56);
-          ctx.stroke();
-        } else {
-          ctx.beginPath();
-          ctx.moveTo(24, H * 0.34); ctx.lineTo(W - 24, H * 0.34);
-          ctx.moveTo(24, H * 0.65); ctx.lineTo(W - 24, H * 0.65);
-          ctx.stroke();
+      // Dynamic split guides measured from the actual rendered Hangul glyph.
+      if(info){
+        ctx.save();ctx.strokeStyle='#cbd5e1';ctx.lineWidth=2;ctx.setLineDash([8,8]);ctx.beginPath();
+        const m=getHangulSplitMetrics(ch);
+        if(info.layout==='LR2'){ctx.moveTo(W*m.x,24);ctx.lineTo(W*m.x,H-24);}
+        else if(info.layout==='TB2'){ctx.moveTo(24,H*m.y);ctx.lineTo(W-24,H*m.y);}
+        else if(info.layout==='C2'){
+          ctx.moveTo(W*m.x,24);ctx.lineTo(W*m.x,H*m.y);
+          ctx.moveTo(24,H*m.y);ctx.lineTo(W*m.x,H*m.y);
+        }else if(info.layout==='LRT3'){
+          ctx.moveTo(24,H*m.jongY);ctx.lineTo(W-24,H*m.jongY);
+          ctx.moveTo(W*m.x,24);ctx.lineTo(W*m.x,H*m.jongY);
+        }else if(info.layout==='TMB3'){
+          ctx.moveTo(24,H*m.choY);ctx.lineTo(W-24,H*m.choY);
+          ctx.moveTo(24,H*m.jongY);ctx.lineTo(W-24,H*m.jongY);
+        }else if(info.layout==='C3'){
+          ctx.moveTo(W*m.x,24);ctx.lineTo(W*m.x,H*m.y);
+          ctx.moveTo(24,H*m.y);ctx.lineTo(W*m.x,H*m.y);
+          ctx.moveTo(24,H*m.jongY);ctx.lineTo(W-24,H*m.jongY);
         }
-      } else if (EN_52.includes(ch)) {
-        ctx.setLineDash([]);
-        [0.2, 0.44, 0.72, 0.9].forEach((f, i) => {
-          ctx.strokeStyle = i === 2 ? '#93c5fd' : '#e5e7eb';
-          ctx.beginPath(); ctx.moveTo(24, H * f); ctx.lineTo(W - 24, H * f); ctx.stroke();
-        });
-      } else {
-        ctx.beginPath(); ctx.moveTo(W / 2, 24); ctx.lineTo(W / 2, H - 24); ctx.moveTo(24, H / 2); ctx.lineTo(W - 24, H / 2); ctx.stroke();
+        ctx.stroke();ctx.restore();
+      }else if(EN_52.includes(ch)){
+        ctx.save();ctx.strokeStyle='#e5e7eb';ctx.lineWidth=2;ctx.setLineDash([]);
+        [0.2,0.44,0.72,0.9].forEach((f,i)=>{ctx.strokeStyle=i===2?'#93c5fd':'#e5e7eb';ctx.beginPath();ctx.moveTo(24,H*f);ctx.lineTo(W-24,H*f);ctx.stroke();});
+        ctx.restore();
+      }else{
+        ctx.save();ctx.strokeStyle='#cbd5e1';ctx.lineWidth=2;ctx.setLineDash([8,8]);ctx.beginPath();
+        ctx.moveTo(W/2,24);ctx.lineTo(W/2,H-24);ctx.moveTo(24,H/2);ctx.lineTo(W-24,H/2);
+        ctx.stroke();ctx.restore();
       }
-      ctx.restore();
 
       // Subtle corner reference character
       ctx.save();
