@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>자모메이커 v5.4 — 시드 QR · 흑백 원고지 PDF · 한글 폰트 제작기</title>
+  <title>자모메이커 v5.5 — 시드 QR · 흑백 원고지 PDF · 한글 폰트 제작기</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
@@ -41,7 +41,7 @@
         <div class="w-8 h-8 rounded-lg bg-gray-900 text-white font-extrabold flex items-center justify-center text-sm shrink-0">자</div>
         <div class="truncate">
           <span class="font-extrabold text-sm sm:text-base tracking-tight">자모메이커</span>
-          <span class="ml-1 text-[11px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700">v5.4</span>
+          <span class="ml-1 text-[11px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700">v5.5</span>
           <span id="header-project-name" class="hidden md:inline ml-2 text-xs text-gray-500 font-medium"></span>
         </div>
       </button>
@@ -540,8 +540,11 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
         ],
         // Vowels
         'ㅏ': [[[0.42,0.12],[0.42,0.88]], [[0.42,0.48],[0.78,0.47]]],
+        // JAMO-06: ㅐ/ㅔ were missing from the preset, which left standalone ㅐ/ㅔ and ㅙ/ㅞ syllables without vowel strokes.
+        'ㅐ': [[[0.36,0.12],[0.36,0.88]], [[0.36,0.48],[0.82,0.47]], [[0.82,0.12],[0.82,0.88]]],
         'ㅑ': [[[0.42,0.12],[0.42,0.88]], [[0.42,0.36],[0.78,0.35]], [[0.42,0.60],[0.78,0.59]]],
         'ㅓ': [[[0.22,0.48],[0.58,0.48]], [[0.58,0.12],[0.58,0.88]]],
+        'ㅔ': [[[0.16,0.48],[0.44,0.48]], [[0.44,0.12],[0.44,0.88]], [[0.80,0.12],[0.80,0.88]]],
         'ㅕ': [[[0.22,0.36],[0.58,0.36]], [[0.22,0.60],[0.58,0.60]], [[0.58,0.12],[0.58,0.88]]],
         'ㅗ': [[[0.50,0.20],[0.50,0.66]], [[0.14,0.66],[0.86,0.65]]],
         'ㅛ': [[[0.36,0.20],[0.36,0.66]], [[0.64,0.20],[0.64,0.66]], [[0.14,0.66],[0.86,0.65]]],
@@ -1288,7 +1291,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       // Footer
       ctx.fillStyle = '#777777';
       ctx.font = '500 13px "Inter", "Noto Sans KR", sans-serif';
-      ctx.fillText(`자모메이커 v5.4  ·  ${pageSpec.section} ${pageSpec.page}/${pageSpec.totalPages}`, gLeft, H - 40);
+      ctx.fillText(`자모메이커 v5.5  ·  ${pageSpec.section} ${pageSpec.page}/${pageSpec.totalPages}`, gLeft, H - 40);
     }
 
     // =========================================================================
@@ -2194,36 +2197,214 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
     }
 
     // Extract CW-oriented contours (TrueType convention). CFF (.otf) reverses to CCW.
-    function collectScannedContours(contours, glyphCanvas, boxX, boxY, boxW, boxH, mapXY) {
-      const step = 4;
-      const gw = glyphCanvas.width;
-      const gh = glyphCanvas.height;
-      const data = glyphCanvas.getContext('2d').getImageData(0, 0, gw, gh).data;
+    // JAMO-07: sub-pixel contour tracing for scanned glyphs.
+    // 1) ink field from luminance+alpha (works for opaque-white and transparent canvases alike)
+    // 2) marching-squares iso-contour with sub-pixel edge interpolation (holes come from nesting depth)
+    // 3) Chaikin corner cutting on the dense loop, then Douglas-Peucker corner-preserving simplification
+    const SCAN_INK_THRESHOLD = 0.35;
+    const SCAN_CONTOUR_CACHE = new WeakMap();
 
-      for (let gy = 0; gy < gh; gy += step) {
-        let runStart = -1;
-        for (let gx = 0; gx <= gw; gx += step) {
-          const filled = gx < gw && data[(gy * gw + gx) * 4 + 3] > 100;
-          if (filled && runStart === -1) {
-            runStart = gx;
-          } else if (!filled && runStart !== -1) {
-            const x0 = boxX + (runStart / gw) * boxW;
-            const x1 = boxX + (gx / gw) * boxW;
-            const y0 = boxY + (gy / gh) * boxH;
-            const y1 = boxY + (Math.min(gh, gy + step) / gh) * boxH;
-            const [ox0, oy0] = mapXY(x0, y0);
-            const [ox1, oy1] = mapXY(x1, y1);
-            const rect = [
-              [Math.round(ox0), Math.round(oy0)],
-              [Math.round(ox1), Math.round(oy0)],
-              [Math.round(ox1), Math.round(oy1)],
-              [Math.round(ox0), Math.round(oy1)]
-            ];
-            if (signedPolygonArea(rect) > 0) rect.reverse();
-            contours.push(rect);
-            runStart = -1;
+    function _scanInkAt(data, idx) {
+      const a = data[idx + 3] / 255;
+      if (a <= 0.01) return 0;
+      const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+      return a * Math.max(0, 1 - lum / 255);
+    }
+
+    function _dpSimplifyOpen(pts, eps) {
+      if (pts.length <= 2) return pts.slice();
+      const keep = new Uint8Array(pts.length);
+      keep[0] = keep[pts.length - 1] = 1;
+      const stack = [[0, pts.length - 1]];
+      while (stack.length) {
+        const [i0, i1] = stack.pop();
+        if (i1 <= i0 + 1) continue;
+        const [x0, y0] = pts[i0], [x1, y1] = pts[i1];
+        const dx = x1 - x0, dy = y1 - y0;
+        const den = Math.hypot(dx, dy) || 1e-9;
+        let maxD = -1, maxI = -1;
+        for (let i = i0 + 1; i < i1; i++) {
+          const d = Math.abs(dx * (pts[i][1] - y0) - dy * (pts[i][0] - x0)) / den;
+          if (d > maxD) { maxD = d; maxI = i; }
+        }
+        if (maxD > eps) {
+          keep[maxI] = 1;
+          stack.push([i0, maxI], [maxI, i1]);
+        }
+      }
+      const out = [];
+      for (let i = 0; i < pts.length; i++) if (keep[i]) out.push(pts[i]);
+      return out;
+    }
+
+    function _simplifyClosedLoop(pts, eps) {
+      if (pts.length <= 5) return pts.slice();
+      let far = 0, best = -1;
+      for (let i = 1; i < pts.length; i++) {
+        const d = (pts[i][0] - pts[0][0]) ** 2 + (pts[i][1] - pts[0][1]) ** 2;
+        if (d > best) { best = d; far = i; }
+      }
+      const sa = _dpSimplifyOpen(pts.slice(0, far + 1), eps);
+      const sb = _dpSimplifyOpen(pts.slice(far).concat([pts[0]]), eps);
+      return sa.concat(sb.slice(1, -1));
+    }
+
+    function _chaikinClosed(pts) {
+      const out = [];
+      const n = pts.length;
+      for (let i = 0; i < n; i++) {
+        const p = pts[i], q = pts[(i + 1) % n];
+        out.push([p[0] * 0.75 + q[0] * 0.25, p[1] * 0.75 + q[1] * 0.25]);
+        out.push([p[0] * 0.25 + q[0] * 0.75, p[1] * 0.25 + q[1] * 0.75]);
+      }
+      return out;
+    }
+
+    function _pointInPolygon(px, py, poly) {
+      let inside = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+        if (((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi) + xi)) inside = !inside;
+      }
+      return inside;
+    }
+
+    // Trace closed iso-contours from the ink field using marching squares.
+    // Returns loops in canvas pixel coordinates (y down) plus hole flags from nesting depth.
+    function _traceScanLoops(glyphCanvas) {
+      const cached = SCAN_CONTOUR_CACHE.get(glyphCanvas);
+      if (cached) return cached;
+      const gw = glyphCanvas.width, gh = glyphCanvas.height;
+      const data = glyphCanvas.getContext('2d').getImageData(0, 0, gw, gh).data;
+      const T = SCAN_INK_THRESHOLD;
+      const field = new Float32Array(gw * gh);
+      let anyInk = false;
+      for (let i = 0; i < gw * gh; i++) {
+        const v = _scanInkAt(data, i * 4);
+        field[i] = v;
+        if (v >= T) anyInk = true;
+      }
+      const result = [];
+      if (!anyInk) { SCAN_CONTOUR_CACHE.set(glyphCanvas, result); return result; }
+      // smooth the binary scan mask (3x3 binomial blur x3 ~ sigma 1.2px) so chunky 2px scan steps
+      // become clean sub-pixel iso-contours without erasing stroke weight
+      let smooth = field;
+      for (let pass = 0; pass < 3; pass++) {
+        const next = new Float32Array(gw * gh);
+        for (let y = 0; y < gh; y++) {
+          for (let x = 0; x < gw; x++) {
+            const c = smooth[y * gw + x] * 4;
+            const l = x > 0 ? smooth[y * gw + x - 1] : 0, r = x < gw - 1 ? smooth[y * gw + x + 1] : 0;
+            const u = y > 0 ? smooth[(y - 1) * gw + x] : 0, dn = y < gh - 1 ? smooth[(y + 1) * gw + x] : 0;
+            const ul = x > 0 && y > 0 ? smooth[(y - 1) * gw + x - 1] : 0, ur = x < gw - 1 && y > 0 ? smooth[(y - 1) * gw + x + 1] : 0;
+            const dl = x > 0 && y < gh - 1 ? smooth[(y + 1) * gw + x - 1] : 0, dr = x < gw - 1 && y < gh - 1 ? smooth[(y + 1) * gw + x + 1] : 0;
+            next[y * gw + x] = (c + 2 * (l + r + u + dn) + (ul + ur + dl + dr)) / 16;
           }
         }
+        smooth = next;
+      }
+      // node grid is zero-padded by 1 on every side: x in 0..gw+1, y in 0..gh+1
+      const val = (x, y) => (x >= 1 && x <= gw && y >= 1 && y <= gh) ? smooth[(y - 1) * gw + (x - 1)] : 0;
+      const pos = new Map();
+      const adj = new Map();
+      const addEdge = (id, pt) => { if (!pos.has(id)) { pos.set(id, pt); adj.set(id, []); } };
+      const link = (a, b) => { adj.get(a).push(b); adj.get(b).push(a); };
+      const hId = (x, y) => 'h' + x + ',' + y;
+      const vId = (x, y) => 'v' + x + ',' + y;
+
+      for (let cy = 0; cy <= gh; cy++) {
+        for (let cx = 0; cx <= gw; cx++) {
+          const a = val(cx, cy), b = val(cx + 1, cy), c = val(cx + 1, cy + 1), d = val(cx, cy + 1);
+          const ha = a >= T, hb = b >= T, hc = c >= T, hd = d >= T;
+          if (ha === hb && hb === hc && hc === hd) continue;
+          const crossTop = ha !== hb, crossRight = hb !== hc, crossBottom = hd !== hc, crossLeft = ha !== hd;
+          const idTop = crossTop ? hId(cx, cy) : null;
+          const idRight = crossRight ? vId(cx + 1, cy) : null;
+          const idBottom = crossBottom ? hId(cx, cy + 1) : null;
+          const idLeft = crossLeft ? vId(cx, cy) : null;
+          if (crossTop) addEdge(idTop, [cx + (T - a) / (b - a), cy]);
+          if (crossRight) addEdge(idRight, [cx + 1, cy + (T - b) / (c - b)]);
+          if (crossBottom) addEdge(idBottom, [cx + (T - d) / (c - d), cy + 1]);
+          if (crossLeft) addEdge(idLeft, [cx, cy + (T - a) / (d - a)]);
+          const dirs = [];
+          if (crossTop) dirs.push('T');
+          if (crossRight) dirs.push('R');
+          if (crossBottom) dirs.push('B');
+          if (crossLeft) dirs.push('L');
+          const byDir = { T: idTop, R: idRight, B: idBottom, L: idLeft };
+          if (dirs.length === 2) {
+            link(byDir[dirs[0]], byDir[dirs[1]]);
+          } else if (dirs.length === 4) {
+            // saddle: isolate minority corners, or low corners when the cell centre is ink
+            const centerHigh = (a + b + c + d) / 4 >= T;
+            const isolateHigh = !centerHigh;
+            if (ha === isolateHigh) link(byDir.L, byDir.T);
+            if (hb === isolateHigh) link(byDir.T, byDir.R);
+            if (hc === isolateHigh) link(byDir.R, byDir.B);
+            if (hd === isolateHigh) link(byDir.B, byDir.L);
+          }
+        }
+      }
+      const visited = new Set();
+      for (const start of adj.keys()) {
+        if (visited.has(start)) continue;
+        const loopIds = [];
+        let prev = null, cur = start;
+        while (cur !== null && !visited.has(cur)) {
+          visited.add(cur);
+          loopIds.push(cur);
+          const nb = adj.get(cur);
+          let nxt = null;
+          if (nb.length >= 2) nxt = (nb[0] !== prev ? nb[0] : nb[1]);
+          else if (nb.length === 1 && nb[0] !== prev) nxt = nb[0];
+          prev = cur; cur = nxt;
+          if (cur === start) break;
+        }
+        if (loopIds.length < 3) continue;
+        // node grid -> pixel coordinates, then Chaikin smoothing (x2) on the dense loop
+        let pts = loopIds.map(id => { const p = pos.get(id); return [p[0] - 0.5, p[1] - 0.5]; });
+        pts = _chaikinClosed(pts);
+        pts = _chaikinClosed(pts);
+        // Douglas-Peucker keeps corners but removes the 0.5px jitter of the scan boundary.
+        pts = _simplifyClosedLoop(pts, Math.max(0.5, Math.min(0.9, pts.length * 0.006)));
+        if (pts.length < 3) continue;
+        result.push({ pts, hole: false });
+      }
+      for (let i = 0; i < result.length; i++) {
+        let depth = 0;
+        const [px, py] = result[i].pts[0];
+        for (let j = 0; j < result.length; j++) {
+          if (i === j) continue;
+          if (_pointInPolygon(px, py, result[j].pts)) depth++;
+        }
+        result[i].hole = (depth % 2) === 1;
+      }
+      SCAN_CONTOUR_CACHE.set(glyphCanvas, result);
+      return result;
+    }
+
+    // Extract CW-oriented contours (TrueType convention). CFF (.otf) reverses to CCW.
+    function collectScannedContours(contours, glyphCanvas, boxX, boxY, boxW, boxH, mapXY) {
+      const gw = glyphCanvas.width, gh = glyphCanvas.height;
+      const loops = _traceScanLoops(glyphCanvas);
+      for (const loop of loops) {
+        const poly = [];
+        for (const [px, py] of loop.pts) {
+          const x0 = boxX + (px / gw) * boxW;
+          const y0 = boxY + (py / gh) * boxH;
+          const [ox, oy] = mapXY(x0, y0);
+          const rx = Math.round(ox), ry = Math.round(oy);
+          const last = poly[poly.length - 1];
+          if (!last || last[0] !== rx || last[1] !== ry) poly.push([rx, ry]);
+        }
+        if (poly.length > 1 && poly[0][0] === poly[poly.length - 1][0] && poly[0][1] === poly[poly.length - 1][1]) poly.pop();
+        if (poly.length < 3) continue;
+        const area = signedPolygonArea(poly);
+        if (area === 0) continue;
+        // TrueType: outer contour CW (area < 0 in Y-up), hole CCW (area > 0)
+        if (!loop.hole && area > 0) poly.reverse();
+        if (loop.hole && area < 0) poly.reverse();
+        contours.push(poly);
       }
     }
 
@@ -2278,12 +2459,19 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
     }
 
     function collectConsonantContours(contours, jamo, x, y, w, h, radius, mapXY, role = 'left') {
-      if (DOUBLE_MAP[jamo]) {
-        const [a, b] = DOUBLE_MAP[jamo];
+      // JAMO-06: mirror drawConsonantUnit() — a directly drawn/scanned stroke wins, otherwise
+      // decompose double consonants AND compound batchim (JONG_MAP) so none of the 27 jong are empty.
+      const key = resolveJamoStrokeKey(jamo, role);
+      if (hasStrokeKey(key) || hasScannedKey(key)) {
+        collectSingleJamoContours(contours, jamo, x, y, w, h, radius, mapXY, role);
+        return;
+      }
+      const pair = DOUBLE_MAP[jamo] || JONG_MAP[jamo];
+      if (pair) {
         const gap = w * 0.06;
         const halfW = (w - gap) / 2;
-        collectSingleJamoContours(contours, a, x, y, halfW, h, radius * 0.92, mapXY, role);
-        collectSingleJamoContours(contours, b, x + halfW + gap, y, halfW, h, radius * 0.92, mapXY, role);
+        collectSingleJamoContours(contours, pair[0], x, y, halfW, h, radius * 0.92, mapXY, role);
+        collectSingleJamoContours(contours, pair[1], x + halfW + gap, y, halfW, h, radius * 0.92, mapXY, role);
       } else {
         collectSingleJamoContours(contours, jamo, x, y, w, h, radius, mapXY, role);
       }
@@ -2316,7 +2504,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
         collectSingleJamoContours(contours, 'compat__' + char, size * 0.08, size * 0.08, size * 0.84, size * 0.84, radius, mapXY);
       } else if (ALL_BASE_JAMO.includes(char)) {
         collectSingleJamoContours(contours, char, size * 0.10, size * 0.10, size * 0.80, size * 0.80, radius, mapXY);
-      } else if (DOUBLE_MAP[char]) {
+      } else if (DOUBLE_MAP[char] || JONG_MAP[char]) {
         collectConsonantContours(contours, char, size * 0.06, size * 0.14, size * 0.88, size * 0.72, radius, mapXY, 'left');
       } else if (VOWEL_INFO[char]) {
         const vi = VOWEL_INFO[char];
@@ -2775,7 +2963,51 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
         descender: -200,
         glyphs: otGlyphs
       });
-      return font.toArrayBuffer();
+      const rawOtf = font.toArrayBuffer();
+      // JAMO-08: opentype.js emits one format-4 cmap segment per glyph; with 11,330 mapped characters
+      // the subtable length overflows uint16 (> 65535 bytes) and the cmap table becomes corrupt.
+      // Rebuild the cmap with contiguous delta runs (same compact builder as the TTF path).
+      return replaceSfntTable(rawOtf, 'cmap', buildCmapTableBytes(glyphItems));
+    }
+
+    function buildCmapTableBytes(glyphItems) {
+      const u16 = (v) => [(v >>> 8) & 0xFF, v & 0xFF];
+      const u32 = (v) => [(v >>> 24) & 0xFF, (v >>> 16) & 0xFF, (v >>> 8) & 0xFF, v & 0xFF];
+      const mapped = [];
+      glyphItems.forEach((g, gid) => {
+        if (typeof g.unicode === 'number' && g.unicode >= 0 && g.unicode <= 0xFFFF) mapped.push([g.unicode, gid]);
+      });
+      mapped.sort((a, b) => a[0] - b[0]);
+      const segments = [];
+      for (const [cp, gid] of mapped) {
+        const delta = (gid - cp) & 0xFFFF;
+        const last = segments[segments.length - 1];
+        if (last && cp === last.end + 1 && delta === last.delta) { last.end = cp; continue; }
+        segments.push({ start: cp, end: cp, delta });
+      }
+      segments.push({ start: 0xFFFF, end: 0xFFFF, delta: 1 });
+      const segCount = segments.length;
+      const segCountX2 = segCount * 2;
+      let searchRange = 2, entrySelector = 0;
+      while (searchRange * 2 <= segCountX2) { searchRange *= 2; entrySelector++; }
+      const rangeShift = segCountX2 - searchRange;
+      const sub = [];
+      sub.push(...u16(4), ...u16(16 + segCount * 8), ...u16(0));
+      sub.push(...u16(segCountX2), ...u16(searchRange), ...u16(entrySelector), ...u16(rangeShift));
+      segments.forEach((s) => sub.push(...u16(s.end)));
+      sub.push(...u16(0));
+      segments.forEach((s) => sub.push(...u16(s.start)));
+      segments.forEach((s) => sub.push(...u16(s.delta)));
+      segments.forEach(() => sub.push(...u16(0)));
+      const cmapOffset = 4 + 2 * 8;
+      const bytes = [
+        ...u16(0), ...u16(2),
+        ...u16(0), ...u16(3), ...u32(cmapOffset),
+        ...u16(3), ...u16(1), ...u32(cmapOffset),
+        ...sub
+      ];
+      while (bytes.length % 4) bytes.push(0);
+      return new Uint8Array(bytes);
     }
 
     let isBuildingFont = false;
@@ -2829,25 +3061,8 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       return sum >>> 0;
     }
 
-    function injectJamoTableIntoSfnt(arrayBuffer, jamoBytes) {
-      const src = new Uint8Array(arrayBuffer);
-      const dv = new DataView(arrayBuffer);
-      const sfntVersion = dv.getUint32(0, false);
-      const origNum = dv.getUint16(4, false);
-      const tables = [];
-      for (let i = 0; i < origNum; i++) {
-        const base = 12 + i * 16;
-        const tag = String.fromCharCode(dv.getUint8(base), dv.getUint8(base+1), dv.getUint8(base+2), dv.getUint8(base+3));
-        if (tag === 'JAMO') continue;
-        const offset = dv.getUint32(base + 8, false);
-        const rawLength = dv.getUint32(base + 12, false);
-        // 'head' must be exactly 54 bytes; drop any 4-byte alignment padding.
-        const length = tag === 'head' ? Math.min(54, rawLength) : rawLength;
-        tables.push({ tag, data: src.slice(offset, offset + length) });
-      }
-      tables.push({ tag: 'JAMO', data: jamoBytes });
+    function packSfntTables(sfntVersion, tables) {
       tables.sort((a, b) => (a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : 0));
-
       const numTables = tables.length;
       let entrySelector = 0, searchRange = 16;
       while (searchRange * 2 <= numTables * 16) { searchRange *= 2; entrySelector++; }
@@ -2891,6 +3106,45 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
         odv.setUint32(headOffset + 8, adj, false);
       }
       return out.buffer;
+    }
+
+    function replaceSfntTable(arrayBuffer, replaceTag, newData) {
+      const src = new Uint8Array(arrayBuffer);
+      const dv = new DataView(arrayBuffer);
+      const sfntVersion = dv.getUint32(0, false);
+      const numTables = dv.getUint16(4, false);
+      const tables = [];
+      for (let i = 0; i < numTables; i++) {
+        const base = 12 + i * 16;
+        const tag = String.fromCharCode(dv.getUint8(base), dv.getUint8(base+1), dv.getUint8(base+2), dv.getUint8(base+3));
+        if (tag === replaceTag || tag === 'JAMO') continue;
+        const offset = dv.getUint32(base + 8, false);
+        const rawLength = dv.getUint32(base + 12, false);
+        const length = tag === 'head' ? Math.min(54, rawLength) : rawLength;
+        tables.push({ tag, data: src.slice(offset, offset + length) });
+      }
+      tables.push({ tag: replaceTag, data: newData });
+      return packSfntTables(sfntVersion, tables);
+    }
+
+    function injectJamoTableIntoSfnt(arrayBuffer, jamoBytes) {
+      const src = new Uint8Array(arrayBuffer);
+      const dv = new DataView(arrayBuffer);
+      const sfntVersion = dv.getUint32(0, false);
+      const origNum = dv.getUint16(4, false);
+      const tables = [];
+      for (let i = 0; i < origNum; i++) {
+        const base = 12 + i * 16;
+        const tag = String.fromCharCode(dv.getUint8(base), dv.getUint8(base+1), dv.getUint8(base+2), dv.getUint8(base+3));
+        if (tag === 'JAMO') continue;
+        const offset = dv.getUint32(base + 8, false);
+        const rawLength = dv.getUint32(base + 12, false);
+        // 'head' must be exactly 54 bytes; drop any 4-byte alignment padding.
+        const length = tag === 'head' ? Math.min(54, rawLength) : rawLength;
+        tables.push({ tag, data: src.slice(offset, offset + length) });
+      }
+      tables.push({ tag: 'JAMO', data: jamoBytes });
+      return packSfntTables(sfntVersion, tables);
     }
 
     async function buildAndDownloadFont() {
