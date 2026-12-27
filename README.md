@@ -7,7 +7,7 @@
 - `main` 브랜치에 push하면 `.github/workflows/deploy-hosting.yml`이 Firebase Hosting `jamo` 사이트(프로젝트 `jiwhopark`, https://jamo.web.app)로 자동 배포합니다.
 - 저장소 Secrets(`Settings → Secrets and variables → Actions`)의 `FIREBASE_SERVICE_ACCOUNT_JIWHOPARK`(서비스 계정 키 JSON)가 필요하며, 수동 실행은 Actions 탭 → `Deploy Firebase Hosting (jamo)` → Run workflow 입니다.
 
-## 오프라인 자산 구조 (v5.9 · JAMO-15/17)
+## 오프라인 자산 구조 (v5.10 · JAMO-15/17)
 ```
 index.html                      앱 전체 (인라인 Tailwind CSS 포함, 외부 URL 참조 0)
 manifest.webmanifest            PWA 매니페스트 (standalone · 아이콘 192/512/maskable)
@@ -22,11 +22,11 @@ vendor/
 ```
 - v5.7 까지 jsDelivr CDN(3개)과 Google Fonts(Inter/Noto Sans KR)에서 받던 외부 자원을 모두 위 `vendor/` 로 내장했습니다(감사 기록: `vendor/LICENSES.md`).
 - 한글 서체는 기기 OS 폰트(Apple SD Gothic Neo · Malgun Gothic · Noto Sans KR/CJK KR · system-ui)로 자동 대체됩니다.
-- 서비스워커는 같은 출처의 GET 요청만 가로채며, 외부(cross-origin) 요청·비-GET 요청은 건드리지 않습니다. `CACHE_NAME`(`jamomaker-v5.9-static-r1`)을 올리면 이전 캐시가 정리됩니다.
-- **JAMO-17 새 버전 알림 배너**: 새 `sw.js` 는 설치 후 자동으로 `skipWaiting` 하지 않고 `waiting` 상태로 대기합니다. 페이지(v5.9+)는 이를 감지해 하단 배너("새 버전이 준비됐어요 · 새로고침")를 띄우고, [새로고침] 을 누르면 `SKIP_WAITING` 메시지 → 새 워커 활성화(`controllerchange`) → 리로드합니다. 배너 UI 가 없는 구버전 페이지에서는 핑 응답(ping) 이 없어 새 워커가 잠시 뒤 자동으로 `skipWaiting` 합니다(기존 자동 업데이트 동작 유지).
+- 서비스워커는 같은 출처의 GET 요청만 가로채며, 외부(cross-origin) 요청·비-GET 요청은 건드리지 않습니다. `CACHE_NAME`(`jamomaker-v5.10-static-r1`)을 올리면 이전 캐시가 정리됩니다.
+- **JAMO-17 새 버전 알림 배너**: 새 `sw.js` 는 설치 후 자동으로 `skipWaiting` 하지 않고 `waiting` 상태로 대기합니다. 페이지(v5.10+)는 이를 감지해 하단 배너("새 버전이 준비됐어요 · 새로고침")를 띄우고, [새로고침] 을 누르면 `SKIP_WAITING` 메시지 → 새 워커 활성화(`controllerchange`) → 리로드합니다. 배너 UI 가 없는 구버전 페이지에서는 핑 응답(ping) 이 없어 새 워커가 잠시 뒤 자동으로 `skipWaiting` 합니다(기존 자동 업데이트 동작 유지).
 
 ## 자동 검증 하네스
-`scripts/verify_jamomaker.py` 가 헤드리스 Chromium 으로 앱을 실제 조작해 폰트를 내려받고, fontTools 로 결과를 검사합니다(142개 체크).
+`scripts/verify_jamomaker.py` 가 헤드리스 Chromium 으로 앱을 실제 조작해 폰트를 내려받고, fontTools 로 결과를 검사합니다(160개 체크).
 
 ```bash
 pip install playwright fonttools && playwright install chromium
@@ -34,9 +34,15 @@ python3 scripts/verify_jamomaker.py                # 기본: 저장소 루트 in
 python3 scripts/verify_jamomaker.py --html index.html --out verify_out
 ```
 
-검증 항목: 앱 로드 콘솔 warning/error 0 · 기본 프리셋 19초성/21중성/28종성(겹받침 포함)/호환 자모 51자 빈 글리프 0 · 11,172자 분해↔조합 및 성분 완전성 · 11,172자 TTF/OTF 의 `cmap`(11,330자)·`head`(54B)·체크섬·`JAMO` 테이블 정합 · OMR 회전 샘플(90°/180°) 자동 보정과 스캔 글리프 윤곽 품질 · **스캔 마스크 128×128 및 윤곽-마스크 Dice 충실도** · **전체 OTF/TTF 빌드 가속** · **모바일 390×844 / 초소형 320×568 / 가로모드 844×390 6개 화면 반응형** · **Tailwind 정적 인라인 CSS** · **buildGlyphData 캐시/단일 패스 패킹 · 빌드 UX** · **JAMO-15: 외부 CDN 참조 0 · vendor 4종 SHA-256 · manifest/sw.js/아이콘 정적 검사 · 외부 요청 100% 차단(오프라인) 상태에서 홈·셋업 QR·패드·11,172자 TTF/OTF·A4 PDF·OMR 스캔 전부 동작 + 콘솔 warning/error 0 · PWA 서비스워커 등록·프리캐시·오프라인 재접속** · **JAMO-16: 6개 화면 접근성 감사(접근성 이름·라벨·캔버스 role/이름·WCAG AA 대비·aria-live·focus-visible 포커스 링·빈 이름 안내)** · **JAMO-17: sw.js waiting/`SKIP_WAITING` · 하단 새 버전 배너(첫 방문 미표시 → r2 배포 시 대기·배너 → 원클릭 리로드·옛 캐시 삭제 · 구버전 페이지 자동 skipWaiting 폴백 · 320px 레이아웃 · 배너 접근성)** · **JAMO-18: 실전 완주 여정(홈→새 폰트(Enter)→패드 포인터 드로잉(Ctrl+Z·←/→)→작업 단계 내비→A4 PDF→OMR 36자→미리보기 PNG/SVG→`.jamo.ttf`/`.jamo.otf`(Ctrl+Enter)→재임포트(패드 획·스캔 36키 복원)→홈 최근 프로젝트 이어서 작업→새 프로젝트 잔재 0)** · **v5.9 버전 통일**.
+검증 항목: 앱 로드 콘솔 warning/error 0 · 기본 프리셋 19초성/21중성/28종성(겹받침 포함)/호환 자모 51자 빈 글리프 0 · 11,172자 분해↔조합 및 성분 완전성 · 11,172자 TTF/OTF 의 `cmap`(11,330자)·`head`(54B)·체크섬·`JAMO` 테이블 정합 · OMR 회전 샘플(90°/180°) 자동 보정과 스캔 글리프 윤곽 품질 · **스캔 마스크 128×128 및 윤곽-마스크 Dice 충실도** · **전체 OTF/TTF 빌드 가속** · **모바일 390×844 / 초소형 320×568 / 가로모드 844×390 6개 화면 반응형** · **Tailwind 정적 인라인 CSS** · **buildGlyphData 캐시/단일 패스 패킹 · 빌드 UX** · **JAMO-15: 외부 CDN 참조 0 · vendor 4종 SHA-256 · manifest/sw.js/아이콘 정적 검사 · 외부 요청 100% 차단(오프라인) 상태에서 홈·셋업 QR·패드·11,172자 TTF/OTF·A4 PDF·OMR 스캔 전부 동작 + 콘솔 warning/error 0 · PWA 서비스워커 등록·프리캐시·오프라인 재접속** · **JAMO-16: 6개 화면 접근성 감사(접근성 이름·라벨·캔버스 role/이름·WCAG AA 대비·aria-live·focus-visible 포커스 링·빈 이름 안내)** · **JAMO-17: sw.js waiting/`SKIP_WAITING` · 하단 새 버전 배너(첫 방문 미표시 → r2 배포 시 대기·배너 → 원클릭 리로드·옛 캐시 삭제 · 구버전 페이지 자동 skipWaiting 폴백 · 320px 레이아웃 · 배너 접근성)** · **JAMO-18: 실전 완주 여정(홈→새 폰트(Enter)→패드 포인터 드로잉(Ctrl+Z·←/→)→작업 단계 내비→A4 PDF→OMR 36자→미리보기 PNG/SVG→`.jamo.ttf`/`.jamo.otf`(Ctrl+Enter)→재임포트(패드 획·스캔 36키 복원)→홈 최근 프로젝트 이어서 작업→새 프로젝트 잔재 0)** · **JAMO-19: 실시간 미리보기(1280×720 · 문장 입력 · 겹받침·숫자·문장부호 샘플 · 크기/자간/줄간격 슬라이더 · 라이트/다크 · 자동 높이 · PNG/SVG)** · **JAMO-20: 모바일 터치 UX(390×844 · touch-action none · 실제 터치 드로잉 · 핀치 두 번째 손가락 무시 · 스크롤/줌 방어 · pointercancel 취소 · 우클릭/제스처 차단)** · **JAMO-21: 5단계 진행(1/5~5/5) + 이어쓰기 복원 배너(새로고침 · 이어서 하기 · Escape/✕ 닫기 · pagehide 즉시 저장 · 모바일 390px)** · **v5.10 버전 통일**.
 결과는 `verify_out/verify_report.json` 에 저장되고, 실패가 있으면 exit code 1 로 끝납니다.
 Linux 에서 Chromium 시스템 라이브러리가 없으면 `JAMOMAKER_SYSROOT` 환경변수에 sysroot 경로를 지정하세요.
+
+## v5.10 (트랙 97) 변경 요약
+- **JAMO-19 실시간 미리보기 고도화**: 미리보기 화면에 **크기(28~96px)·자간(-4~24px)·줄간격(110~220%)** 슬라이더와 **라이트/다크** 미리보기를 추가했습니다. `겹받침·기호` 샘플 버튼(닭·값·삶·넓다·핥다·여덟 + 0123456789 + ~!@#$%^&*())으로 설치 전에 겹받침·숫자·문장부호를 바로 확인할 수 있고, 긴 문장은 줄바꿈을 먼저 계산해 **캔버스 높이가 자동으로 늘어나** 잘리지 않습니다(최소 320px, 최대 1200px). 다크 미리보기는 배경 `#0f172a`·밝은 잉크로 그리고 스캔 글리프(흑백 마스크)는 자동 반전해 보여줍니다. PNG/SVG 저장도 현재 캔버스 크기를 그대로 반영합니다.
+- **JAMO-20 모바일/태블릿 터치 그리기·스크롤/핀치 줌 충돌 방지**: 패드 캔버스 `.draw-surface` 는 `touch-action:none` + `user-select:none` + `-webkit-touch-callout:none`, 스캔 모서리 캔버스도 `touch-action:none`, 버튼류는 `touch-action:manipulation`(더블탭 확대 방지)으로 정리했습니다. 포인터 처리는 **활성 포인터 1개만** 획을 그리고(두 번째 손가락=핀치 무시), 마우스는 왼쪽 버튼만, OS 제스처로 끊긴 `pointercancel` 은 획을 저장하지 않고 취소하며, `gesturestart`/`gesturechange`/`contextmenu` 를 막습니다. `getCoalescedEvents` 로 빠른 터치 이동을 촘촘히 반영합니다.
+- **JAMO-21 5단계 진행 표시(1/5~5/5) + 이어쓰기 복원 배너**: 작업 화면 상단에 `1 / 5 · 설정 → 2 / 5 · 패드 → 3 / 5 · PDF → 4 / 5 · 스캔 → 5 / 5 · 미리보기` 진행 막대(5도트)를 표시합니다. 앱을 다시 열어 홈에 오면 저장된 프로젝트의 **이어쓰기 복원 배너**(프로젝트명 · `3/5 · PDF` · 패드/스캔 글자 수 · [이어서 하기] · ✕/Escape)가 뜨고, 원클릭으로 마지막 단계와 획이 복원됩니다. `pagehide`/`visibilitychange` 에서 진행 상태를 즉시 저장하며, 아무 프로젝트도 열지 않은 첫 홈에서는 빈 프로젝트를 새로 만들지 않습니다.
+- **하네스 142 → 160 체크**: JAMO-19/20/21 정적 3 + 1280×720 미리보기 5 + 390×844 터치(CDP 실터치) 5 + 이어쓰기 복원 5 추가. v5.9 베이스에 새 하네스를 돌리면 JAMO-19/20/21 결함이 FAIL 로 검출됩니다. 하네스는 1280×720 미리보기·390×844 터치 패드·390×844 이어쓰기 배너 인증샷도 `verify_out/` 에 저장합니다.
 
 ## v5.9 (트랙 80) 변경 요약
 - **JAMO-17 새 버전 알림 배너**: `sw.js` 는 설치 후 자동 `skipWaiting` 을 하지 않고 `waiting` 상태로 대기합니다. 페이지는 `updatefound`/`waiting` 을 감지해 하단 배너("새 버전이 준비됐어요 · 새로고침")를 띄우고, [새로고침] → `SKIP_WAITING` → `controllerchange` → 리로드로 한 번에 새 버전으로 넘어갑니다. 첫 설치·오프라인·`file://` 에서는 배너가 뜨지 않고 콘솔 오류도 0건입니다. 구버전(배너 코드 없는) 페이지 호환을 위해 새 워커는 `SW_UPDATE_PING` 응답이 없으면 잠시 뒤 자동으로 `skipWaiting` 합니다.

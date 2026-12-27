@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>자모메이커 v5.9 — 시드 QR · 흑백 원고지 PDF · 한글 폰트 제작기</title>
+  <title>자모메이커 v5.10 — 시드 QR · 흑백 원고지 PDF · 한글 폰트 제작기</title>
   <!-- JAMO-13: Tailwind CSS v3.4.17 utilities are compiled statically from this file and inlined at
        the end of <head> (#tailwind-static) — no Tailwind Play CDN runtime script, so the production
        console warning is gone and the layout works offline. -->
-  <!-- JAMO-15 (v5.9): 외부 CDN 3종(qrcode-generator 1.4.4 · jsQR 1.4.0 · jsPDF 2.5.1)과 Inter 웹폰트를
+  <!-- JAMO-15 (v5.10): 외부 CDN 3종(qrcode-generator 1.4.4 · jsQR 1.4.0 · jsPDF 2.5.1)과 Inter 웹폰트를
        vendor/ 로 내장 — 외부 요청 0건. 오프라인(네트워크 100% 차단)에서도 QR·OMR 스캔·PDF·폰트 빌드가 동작합니다. -->
   <meta name="theme-color" content="#111827" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -19,9 +19,9 @@
   <script src="vendor/jsqr.1.4.0.js"></script>
   <script src="vendor/jspdf.2.5.1.umd.min.js"></script>
   <style>
-    /* JAMO-15 (v5.9): Inter 가변 라틴 서브셋 자체 호스팅(OFL-1.1, vendor/fonts). 한글은 OS 폰트로 자동 대체. */
+    /* JAMO-15 (v5.10): Inter 가변 라틴 서브셋 자체 호스팅(OFL-1.1, vendor/fonts). 한글은 OS 폰트로 자동 대체. */
     @font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('vendor/fonts/inter-latin-wght-normal.woff2') format('woff2'); }
-    /* JAMO-16 (v5.9): 키보드 포커스 표시(고대비 3px) · 스크린리더 전용 텍스트 */
+    /* JAMO-16 (v5.10): 키보드 포커스 표시(고대비 3px) · 스크린리더 전용 텍스트 */
     :focus-visible { outline: 3px solid #1d4ed8 !important; outline-offset: 2px !important; }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: 0; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
     :root { --bg: #f6f7f9; --card: #ffffff; --ink: #111827; --muted: #6b7280; --line: #e5e7eb; --accent: #2563eb; }
@@ -33,17 +33,21 @@
     .jamo-chip.filled.selected { background: #2563eb; color: #fff; }
     .jamo-chip.scanned { background: #ecfdf5; border-color: #6ee7b7; color: #047857; }
     .jamo-chip.scanned.selected { background: #059669; color: #fff; }
-    .draw-surface { touch-action: none; cursor: crosshair; }
+    .draw-surface { touch-action: none; cursor: crosshair; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    /* JAMO-20 (v5.10): 터치 그리기·스크롤/핀치 줌 충돌 방지 — 스캔 모서리 캔버스도 터치 스크롤 차단, 버튼류는 더블탭 확대 방지 */
+    #pad-canvas-wrap, #scan-preview-canvas { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    #scan-preview-canvas { touch-action: none; }
+    button, label, .wf-tab, .sample-btn { touch-action: manipulation; }
     .qr-crisp { image-rendering: pixelated; image-rendering: crisp-edges; }
     .toast-bar { transition: opacity .22s ease, transform .22s ease; }
     .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
     .scrollbar-thin::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 9999px; }
-    /* JAMO-18 (v5.9): 작업 단계 이동 바 (패드·PDF·스캔·미리보기) — 홈·셋업에서는 .hidden */
+    /* JAMO-18 (v5.10): 작업 단계 이동 바 (패드·PDF·스캔·미리보기) — 홈·셋업에서는 .hidden */
     .wf-nav { display: flex; align-items: center; gap: .375rem; overflow-x: auto; margin-bottom: 1rem; padding-bottom: 2px; }
     .wf-tab { flex-shrink: 0; white-space: nowrap; min-height: 32px; padding: .5rem .75rem; border-radius: .5rem; border: 1px solid #e5e7eb; background: #ffffff; color: #374151; font-size: .75rem; line-height: 1rem; font-weight: 700; }
     .wf-tab:hover { background: #f9fafb; }
     .wf-tab.active { background: #111827; color: #ffffff; border-color: #111827; }
-    /* JAMO-17 (v5.9): 새 버전 준비 알림 배너 — 하단 고정, 비침입(포커스 훔치지 않음) */
+    /* JAMO-17 (v5.10): 새 버전 준비 알림 배너 — 하단 고정, 비침입(포커스 훔치지 않음) */
     .sw-banner { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); z-index: 40; max-width: calc(100vw - 1.5rem); }
     .sw-banner-card { display: flex; align-items: center; gap: .5rem; background: #1d4ed8; color: #ffffff; border-radius: 1rem; padding: .375rem; padding-left: .875rem; box-shadow: 0 10px 15px -3px rgba(0,0,0,.12), 0 4px 6px -4px rgba(0,0,0,.12); }
     .sw-banner-text { font-size: .75rem; line-height: 1rem; font-weight: 700; white-space: nowrap; }
@@ -51,6 +55,36 @@
     .sw-banner-btn:hover { background: #eff6ff; }
     .sw-banner-dismiss { flex-shrink: 0; min-width: 28px; min-height: 28px; padding: 0 .375rem; border-radius: .75rem; color: #ffffff; font-size: .875rem; line-height: 1; font-weight: 700; }
     .sw-banner-dismiss:hover { background: #1e40af; }
+    /* JAMO-19 (v5.10): 실시간 미리보기 조절 바(크기·자간·줄간격) + 라이트/다크 미리보기 */
+    .pv-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-top: .125rem; }
+    .pv-ctl { display: flex; align-items: center; gap: .375rem; flex: 1 1 150px; min-width: 0; min-height: 32px; font-size: .75rem; line-height: 1rem; font-weight: 700; color: #374151; }
+    .pv-ctl > span:first-child { flex-shrink: 0; white-space: nowrap; }
+    .pv-ctl input[type="range"] { flex: 1 1 auto; min-width: 56px; accent-color: #2563eb; }
+    .pv-ctl-val { flex-shrink: 0; min-width: 2.5rem; text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .6875rem; line-height: 1rem; color: #374151; }
+    .pv-theme-group { display: inline-flex; align-items: center; gap: .25rem; margin-left: auto; }
+    .pv-theme-btn { flex-shrink: 0; min-height: 32px; min-width: 44px; padding: .375rem .625rem; border-radius: .5rem; border: 1px solid #d1d5db; background: #ffffff; color: #374151; font-size: .75rem; line-height: 1rem; font-weight: 700; white-space: nowrap; }
+    .pv-theme-btn.active { background: #111827; color: #ffffff; border-color: #111827; }
+    .pv-stage { border: 1px solid #e5e7eb; border-radius: .75rem; padding: .75rem; overflow: auto; background: #f9fafb; }
+    .pv-stage.dark { background: #0f172a; border-color: #1e293b; }
+    .pv-stage.dark #preview-canvas { background-color: #0f172a; border-color: #334155; }
+    .pv-meta { font-size: .6875rem; line-height: 1rem; color: #4b5563; font-weight: 600; }
+    /* JAMO-21 (v5.10): 5단계 진행 표시(1/5 설정 → 5/5 미리보기) · 이어쓰기 복원 배너 */
+    .stage-progress { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .5rem; font-size: .75rem; line-height: 1rem; font-weight: 700; color: #374151; }
+    .stage-progress-text { font-weight: 800; color: #1d4ed8; white-space: nowrap; }
+    .stage-dots { display: inline-flex; align-items: center; gap: .25rem; }
+    .stage-dot { width: 1.5rem; height: .375rem; border-radius: 9999px; background: #e5e7eb; }
+    .stage-dot.on { background: #2563eb; }
+    .stage-dot.cur { background: #111827; }
+    .resume-banner { margin-bottom: .75rem; }
+    .resume-card { display: flex; align-items: center; gap: .5rem; background: #1d4ed8; color: #ffffff; border-radius: 1rem; padding: .5rem .5rem .5rem .875rem; box-shadow: 0 1px 2px 0 rgba(0,0,0,.05); }
+    .resume-info { flex: 1 1 auto; min-width: 0; overflow: hidden; display: flex; flex-wrap: wrap; align-items: baseline; gap: .125rem .5rem; }
+    .resume-kicker { font-size: .6875rem; line-height: 1rem; font-weight: 700; color: #dbeafe; }
+    .resume-title { font-size: .8125rem; line-height: 1.125rem; font-weight: 800; color: #ffffff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 14rem; }
+    .resume-meta { font-size: .6875rem; line-height: 1rem; font-weight: 700; color: #dbeafe; }
+    .resume-btn { flex-shrink: 0; min-height: 32px; padding: .375rem .75rem; border-radius: .75rem; background: #ffffff; color: #1d4ed8; font-size: .75rem; line-height: 1rem; font-weight: 800; white-space: nowrap; }
+    .resume-btn:hover { background: #eff6ff; }
+    .resume-dismiss { flex-shrink: 0; min-width: 32px; min-height: 32px; padding: 0 .375rem; border-radius: .75rem; color: #ffffff; font-size: .875rem; line-height: 1; font-weight: 700; }
+    .resume-dismiss:hover { background: #1e40af; }
     @media print {
       body * { visibility: hidden !important; }
       #print-area, #print-area * { visibility: visible !important; }
@@ -58,7 +92,7 @@
     }
   </style>
 <style id="tailwind-static">
-/* JAMO-13: Tailwind CSS v3.4.17 — statically compiled from this index.html (v5.9 rebuild) with the
+/* JAMO-13: Tailwind CSS v3.4.17 — statically compiled from this index.html (v5.10 rebuild) with the
    Tailwind standalone CLI (content: index.html, default theme, preflight + utilities) and
    inlined here so the app needs no Tailwind Play CDN runtime script (production console
    warning 0, works offline). Build: tailwindcss -i tw_input.css -o tw.css --minify */
@@ -73,7 +107,7 @@
         <div class="w-8 h-8 rounded-lg bg-gray-900 text-white font-extrabold flex items-center justify-center text-sm shrink-0" aria-hidden="true">자</div>
         <div class="truncate">
           <span class="font-extrabold text-sm sm:text-base tracking-tight">자모메이커</span>
-          <span class="ml-1 text-[11px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700">v5.9</span>
+          <span class="ml-1 text-[11px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700">v5.10</span>
           <span id="header-project-name" class="hidden md:inline ml-2 text-xs text-gray-500 font-medium"></span>
         </div>
       </button>
@@ -88,7 +122,30 @@
   </header>
 
   <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 sm:py-6">
-    <!-- JAMO-18 (v5.9): 작업 단계 이동 바 — 패드·PDF·스캔·미리보기 사이를 오갈 수 있는 작업 화면 전용 내비게이션 (홈·셋업에서는 숨김) -->
+    <!-- JAMO-21 (v5.10): 이어쓰기 복원 배너 — 저장된 최근 프로젝트가 있으면 홈에서 이어서 계속할 수 있다 -->
+    <div id="resume-banner" class="resume-banner hidden">
+      <div class="resume-card" role="region" aria-label="이어쓰기 복원">
+        <div class="resume-info">
+          <span class="resume-kicker">이어서 작업하기</span>
+          <strong id="resume-title" class="resume-title">MyFont1</strong>
+          <span id="resume-meta" class="resume-meta">3/5 · PDF</span>
+        </div>
+        <button id="btn-resume-continue" type="button" class="resume-btn">이어서 하기</button>
+        <button id="btn-resume-dismiss" type="button" class="resume-dismiss" aria-label="이어쓰기 배너 닫기" title="닫기">✕</button>
+      </div>
+    </div>
+    <!-- JAMO-21 (v5.10): 5단계 진행 표시 (1/5 설정 → 2/5 패드 → 3/5 PDF → 4/5 스캔 → 5/5 미리보기) -->
+    <div id="stage-progress" class="stage-progress hidden" role="group" aria-label="작업 진행 단계">
+      <span id="stage-progress-text" class="stage-progress-text">1 / 5 · 설정</span>
+      <span class="stage-dots" aria-hidden="true">
+        <span class="stage-dot" data-stage="1"></span>
+        <span class="stage-dot" data-stage="2"></span>
+        <span class="stage-dot" data-stage="3"></span>
+        <span class="stage-dot" data-stage="4"></span>
+        <span class="stage-dot" data-stage="5"></span>
+      </span>
+    </div>
+    <!-- JAMO-18 (v5.10): 작업 단계 이동 바 — 패드·PDF·스캔·미리보기 사이를 오갈 수 있는 작업 화면 전용 내비게이션 (홈·셋업에서는 숨김) -->
     <nav id="workflow-nav" aria-label="작업 단계 이동" class="wf-nav hidden">
       <button type="button" class="wf-tab" data-wf="pad">① 패드</button>
       <button type="button" class="wf-tab" data-wf="pdf">② PDF</button>
@@ -124,7 +181,7 @@
           </label>
         </div>
 
-        <!-- JAMO-18 (v5.9): 최근 프로젝트 — 홈으로 돌아와도 하던 작업을 이어서 열 수 있다 (프로젝트가 없으면 숨김) -->
+        <!-- JAMO-18 (v5.10): 최근 프로젝트 — 홈으로 돌아와도 하던 작업을 이어서 열 수 있다 (프로젝트가 없으면 숨김) -->
         <div id="home-recent" class="hidden space-y-2">
           <h2 class="text-sm font-extrabold text-gray-800">최근 프로젝트 — 이어서 작업하기</h2>
           <div id="home-recent-list" class="space-y-2"></div>
@@ -293,7 +350,7 @@
             <span class="hidden sm:inline text-[11px] text-gray-500">←/→ 이동 · Ctrl+Z 취소</span>
           </div>
 
-          <div class="relative w-full max-w-[420px] aspect-square">
+          <div id="pad-canvas-wrap" class="relative w-full max-w-[420px] aspect-square">
             <canvas id="draw-canvas" width="520" height="520" role="img" aria-label="글자 쓰기 패드 — 마우스·터치·펜으로 획을 그려요" aria-describedby="draw-canvas-help" class="draw-surface w-full h-full rounded-2xl border-2 border-gray-200 bg-white"></canvas>
             <span id="draw-canvas-help" class="sr-only">왼쪽·오른쪽 화살표 키로 글자를 이동하고, Ctrl+Z로 마지막 획을 취소할 수 있어요.</span>
           </div>
@@ -418,14 +475,38 @@
               <button data-sample="kor" class="sample-btn px-2.5 py-1.5 rounded-lg border border-gray-200 font-semibold hover:bg-gray-50 whitespace-nowrap">한글 테스트</button>
               <button data-sample="eng" class="sample-btn px-2.5 py-1.5 rounded-lg border border-gray-200 font-semibold hover:bg-gray-50 whitespace-nowrap">영문/기호</button>
               <button data-sample="pangram" class="sample-btn px-2.5 py-1.5 rounded-lg border border-gray-200 font-semibold hover:bg-gray-50 whitespace-nowrap">160음절</button>
+              <button data-sample="jong" class="sample-btn px-2.5 py-1.5 rounded-lg border border-gray-200 font-semibold hover:bg-gray-50 whitespace-nowrap">겹받침·기호</button>
             </div>
           </div>
           <textarea id="preview-text" rows="3" aria-label="미리보기 문장 입력" aria-describedby="preview-shortcut-help" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">안녕하세요! 내 손글씨로 만든 폰트입니다.
 Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
           <p id="preview-shortcut-help" class="text-[11px] text-gray-500">이 문장에서 Ctrl(⌘)+Enter 를 누르면 폰트 빌드 및 다운로드가 바로 실행돼요.</p>
-          <div class="bg-gray-50 border border-gray-200 rounded-xl p-3 overflow-auto">
+          <!-- JAMO-19 (v5.10): 미리보기 글꼴 조절 — 크기·자간·줄간격·라이트/다크 -->
+          <div class="pv-toolbar" role="group" aria-label="미리보기 글꼴 조절">
+            <label class="pv-ctl" for="range-preview-size">
+              <span>크기</span>
+              <input id="range-preview-size" type="range" min="28" max="96" step="2" value="56" aria-label="미리보기 글자 크기 (px)" />
+              <span id="val-preview-size" class="pv-ctl-val">56px</span>
+            </label>
+            <label class="pv-ctl" for="range-preview-tracking">
+              <span>자간</span>
+              <input id="range-preview-tracking" type="range" min="-4" max="24" step="1" value="4" aria-label="미리보기 자간 (px)" />
+              <span id="val-preview-tracking" class="pv-ctl-val">4px</span>
+            </label>
+            <label class="pv-ctl" for="range-preview-line">
+              <span>줄간격</span>
+              <input id="range-preview-line" type="range" min="110" max="220" step="5" value="130" aria-label="미리보기 줄간격 (%)" />
+              <span id="val-preview-line" class="pv-ctl-val">130%</span>
+            </label>
+            <div class="pv-theme-group" role="group" aria-label="미리보기 테마">
+              <button id="btn-preview-light" type="button" class="pv-theme-btn active" data-pv-theme="light" aria-pressed="true">라이트</button>
+              <button id="btn-preview-dark" type="button" class="pv-theme-btn" data-pv-theme="dark" aria-pressed="false">다크</button>
+            </div>
+          </div>
+          <div id="preview-stage" class="pv-stage">
             <canvas id="preview-canvas" width="900" height="320" role="img" aria-label="내 손글씨 폰트 미리보기" class="max-w-full h-auto bg-white rounded-lg border border-gray-200"></canvas>
           </div>
+          <p id="preview-meta" class="pv-meta" aria-live="polite">56px · 자간 4px · 줄간격 130% · 라이트 · 2줄</p>
           <div class="flex flex-wrap gap-2">
             <button id="btn-export-png" class="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-bold hover:bg-gray-50">미리보기 PNG 저장</button>
             <button id="btn-export-svg" class="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-bold hover:bg-gray-50">SVG 저장</button>
@@ -444,7 +525,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
               <input id="range-scale" type="range" min="80" max="140" value="108" class="w-full mt-1 accent-blue-600" />
             </label>
             <label class="block">
-              <div class="flex justify-between font-bold text-gray-700"><span>자간</span><span id="val-tracking">4</span></div>
+              <div class="flex justify-between font-bold text-gray-700"><span>폰트 자간</span><span id="val-tracking">4</span></div>
               <input id="range-tracking" type="range" min="-10" max="30" value="4" class="w-full mt-1 accent-blue-600" />
             </label>
             <label class="block">
@@ -481,7 +562,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
   <!-- Toast -->
   <div id="toast" role="status" aria-live="polite" aria-atomic="true" class="toast-bar fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl max-w-[calc(100vw-2rem)] text-center break-words leading-relaxed bg-gray-900 text-white text-xs font-bold shadow-lg opacity-0 pointer-events-none"></div>
 
-  <!-- JAMO-17 (v5.9): 새 버전 준비 알림 배너 — 서비스워커가 waiting 상태가 되면 JS 가 .hidden 을 떼어 보여준다 -->
+  <!-- JAMO-17 (v5.10): 새 버전 준비 알림 배너 — 서비스워커가 waiting 상태가 되면 JS 가 .hidden 을 떼어 보여준다 -->
   <div id="sw-update-banner" class="sw-banner hidden">
     <div class="sw-banner-card" role="region" aria-label="새 버전 알림">
       <span id="sw-update-text" class="sw-banner-text" role="status" aria-live="polite">새 버전이 준비됐어요</span>
@@ -943,7 +1024,12 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
         strokeWidth: 32,
         exportScale: 108,
         tracking: 4,
-        jongGap: 4
+        jongGap: 4,
+        // JAMO-19 (v5.10): 미리보기 표시 설정(크기·자간·줄간격·테마)
+        previewSize: 56,
+        previewTracking: 4,
+        previewLineHeight: 130,
+        previewTheme: 'light'
       },
       pdfPages: [],
       pdfPageIdx: 0,
@@ -980,7 +1066,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       } catch (e) {}
     }
 
-    // JAMO-18 (v5.9): OMR 스캔 글리프를 .jamo 아카이브(JSON)에 선택적으로 담는다.
+    // JAMO-18 (v5.10): OMR 스캔 글리프를 .jamo 아카이브(JSON)에 선택적으로 담는다.
     //  - 내보낸 .jamo.ttf / .jamo.otf 안의 JAMO 테이블에 `scanned` 로 들어가 재임포트 때 그대로 복원된다.
     //  - localStorage 자동 저장에는 maxChars 한도 안에서만 보관한다(용량 보호).
     const _scanDataUrlCache = (typeof WeakMap === 'function') ? new WeakMap() : null;
@@ -1070,6 +1156,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
 
     function loadProjectIntoState(proj) {
       proj = proj || {};
+      _projectLoaded = true;
       state.projectId = proj.id || ('proj_' + Date.now());
       state.fontName = proj.fontName || 'MyJamoFont';
       state.seed = Number.isFinite(proj.seed) ? proj.seed : 84921;
@@ -1078,14 +1165,14 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       state.spReps = proj.spReps || 1;
       state.strokes = proj.strokes || {};
       state.seedStrokes = proj.seedStrokes || {};
-      // JAMO-18 (v5.9): 다른 프로젝트의 스캔·PDF·글자 위치가 섞이지 않도록 전부 초기화한다.
+      // JAMO-18 (v5.10): 다른 프로젝트의 스캔·PDF·글자 위치가 섞이지 않도록 전부 초기화한다.
       state.scannedCanvases = {};
       state.scannedSamples = {};
       state.scanQueue = [];
       state.selectedScanIdx = -1;
       state.pdfPageIdx = 0;
       state.seedQueueIdx = 0;
-      state.settings = Object.assign({ strokeWidth: 32, exportScale: 108, tracking: 4, jongGap: 4 }, proj.settings || {});
+      state.settings = Object.assign({ strokeWidth: 32, exportScale: 108, tracking: 4, jongGap: 4, previewSize: 56, previewTracking: 4, previewLineHeight: 130, previewTheme: 'light' }, proj.settings || {});
       invalidateGlyphCaches();
       state.wizardStep = proj.wizardStep || 1;
       state.lastWorkMode = proj.lastWorkMode || 'setup';
@@ -1098,7 +1185,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       document.getElementById('header-project-name').textContent = state.fontName;
     }
 
-    // JAMO-18 (v5.9): .jamo 아카이브 복원 — 스캔 글리프(scanned)가 있으면 그림도 되살린 뒤 상태를 채운다.
+    // JAMO-18 (v5.10): .jamo 아카이브 복원 — 스캔 글리프(scanned)가 있으면 그림도 되살린 뒤 상태를 채운다.
     async function applyProjectArchive(proj) {
       const restored = await decodeScannedArchive(proj && proj.scanned);
       loadProjectIntoState(proj || {});
@@ -1421,7 +1508,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       // Footer
       ctx.fillStyle = '#777777';
       ctx.font = '500 13px "Inter", "Noto Sans KR", sans-serif';
-      ctx.fillText(`자모메이커 v5.9  ·  ${pageSpec.section} ${pageSpec.page}/${pageSpec.totalPages}`, gLeft, H - 40);
+      ctx.fillText(`자모메이커 v5.10  ·  ${pageSpec.section} ${pageSpec.page}/${pageSpec.totalPages}`, gLeft, H - 40);
     }
 
     // =========================================================================
@@ -2179,6 +2266,20 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       }
     }
 
+    // JAMO-19 (v5.10): 미리보기 테마(라이트/다크)별 잉크·배경·대체 글자 색
+    let _previewInkColor = '#111827';
+    let _previewFallbackColor = '#9ca3af';
+    let _previewIsDark = false;
+
+    function drawScannedGlyph(ctx, cv, x, y, w, h) {
+      if (!_previewIsDark) { ctx.drawImage(cv, x, y, w, h); return; }
+      // 스캔 마스크는 검은 글자·흰 배경 → 다크 미리보기에서는 반전+screen 으로 흰 글자만 표시한다.
+      ctx.save();
+      try { ctx.filter = 'invert(1)'; ctx.globalCompositeOperation = 'screen'; } catch (e) {}
+      ctx.drawImage(cv, x, y, w, h);
+      ctx.restore();
+    }
+
     function drawHangulSyllable(ctx, char, x, y, size, lineWidth) {
       const code = char.charCodeAt(0);
       if (code >= 0xAC00 && code <= 0xD7A3) {
@@ -2189,7 +2290,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
         const hasJong = jong !== '';
         const vInfo = VOWEL_INFO[jung];
         const jGap = state.settings.jongGap / 100;
-        ctx.strokeStyle = '#111827';
+        ctx.strokeStyle = _previewInkColor;
         if (vInfo.type === 'V') {
           const hMain = hasJong ? size * (0.58 - jGap * 0.5) : size * 0.92;
           drawConsonantUnit(ctx, cho, x + size * 0.04, y + size * 0.06, size * 0.48, hMain * 0.92, lineWidth, 'left');
@@ -2216,25 +2317,79 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       const compatKey = 'compat__' + char;
       if (hasStrokeKey(compatKey)) { drawSingleJamoInBox(ctx, compatKey, x + size * 0.08, y + size * 0.08, size * 0.84, size * 0.84, lineWidth); return; }
       if (hasStrokeKey(char)) { drawSingleJamoInBox(ctx, char, x + size * 0.08, y + size * 0.08, size * 0.84, size * 0.84, lineWidth); return; }
-      if (state.scannedCanvases[char]) { ctx.drawImage(state.scannedCanvases[char], x + size * 0.08, y + size * 0.08, size * 0.84, size * 0.84); return; }
-      ctx.save(); ctx.fillStyle = '#9ca3af'; ctx.font = `600 ${Math.round(size * 0.72)}px "Noto Sans KR", sans-serif`;
+      if (state.scannedCanvases[char]) { drawScannedGlyph(ctx, state.scannedCanvases[char], x + size * 0.08, y + size * 0.08, size * 0.84, size * 0.84); return; }
+      ctx.save(); ctx.fillStyle = _previewFallbackColor; ctx.font = `600 ${Math.round(size * 0.72)}px "Noto Sans KR", sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(char, x + size / 2, y + size / 2); ctx.restore();
+    }
+
+    // JAMO-19 (v5.10): 미리보기 표시 설정(크기 px · 자간 px · 줄간격 % · 테마)
+    function getPreviewSettings() {
+      const s = state.settings || {};
+      const size = Math.max(28, Math.min(96, Number(s.previewSize) || 56));
+      const trackNum = Number(s.previewTracking);
+      const track = Math.max(-4, Math.min(24, Number.isFinite(trackNum) ? trackNum : 4));
+      const line = Math.max(110, Math.min(220, Number(s.previewLineHeight) || 130));
+      const theme = s.previewTheme === 'dark' ? 'dark' : 'light';
+      return { size, track, line, theme };
+    }
+
+    // JAMO-19 (v5.10): 줄바꿈을 먼저 계산해 캔버스 높이를 내용에 맞춘다(긴 문장·큰 크기에서 잘림 방지, 최소 320px).
+    function computePreviewLayout(text, width, size, track, linePct) {
+      const padX = 24, padTop = 28, padBottom = 20;
+      const lineStep = Math.max(1, Math.round(size * linePct / 100));
+      let cx = padX, cy = padTop, lines = 1;
+      for (const ch of Array.from(text)) {
+        if (ch === '\n') { cx = padX; cy += lineStep; lines++; continue; }
+        if (ch === ' ') { cx += size * 0.42; continue; }
+        if (cx + size > width - 20) { cx = padX; cy += lineStep; lines++; }
+        cx += (EN_52.includes(ch) || DIGITS_10.includes(ch) ? size * 0.62 : size) + track;
+      }
+      const height = Math.max(320, Math.min(1200, cy + lineStep + padBottom));
+      return { lines, height, lineStep };
     }
 
     function renderPreview() {
       const canvas = document.getElementById('preview-canvas');
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-      const text = document.getElementById('preview-text').value || '';
-      const size = 56, lw = Math.max(2, state.settings.strokeWidth * 0.095), track = state.settings.tracking;
+      if (!canvas) return;
+      // JAMO-19 (v5.10): 미리보기 캔버스는 빈번한 다시 그리기·필요 시 픽셀 검사가 있으므로 willReadFrequently 컨텍스트를 쓴다.
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const text = (document.getElementById('preview-text') || {}).value || '';
+      const pv = getPreviewSettings();
+      const size = pv.size;
+      const layout = computePreviewLayout(text, canvas.width, size, pv.track, pv.line);
+      const lineStep = layout.lineStep;
+      if (canvas.height !== layout.height) canvas.height = layout.height;
+      _previewIsDark = pv.theme === 'dark';
+      _previewInkColor = _previewIsDark ? '#f8fafc' : '#111827';
+      _previewFallbackColor = _previewIsDark ? '#94a3b8' : '#9ca3af';
+      const stage = document.getElementById('preview-stage');
+      if (stage) stage.classList.toggle('dark', _previewIsDark);
+      const bg = _previewIsDark ? '#0f172a' : '#ffffff';
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const lw = Math.max(2, state.settings.strokeWidth * 0.095 * (size / 56));
+      const track = pv.track;
       let cx = 24, cy = 28;
       for (const ch of Array.from(text)) {
-        if (ch === '\n') { cx = 24; cy += size + 18; continue; }
+        if (ch === '\n') { cx = 24; cy += lineStep; continue; }
         if (ch === ' ') { cx += size * 0.42; continue; }
-        if (cx + size > canvas.width - 20) { cx = 24; cy += size + 18; }
+        if (cx + size > canvas.width - 20) { cx = 24; cy += lineStep; }
+        ctx.strokeStyle = _previewInkColor;
         drawHangulSyllable(ctx, ch, cx, cy, size, lw);
         cx += (EN_52.includes(ch) || DIGITS_10.includes(ch) ? size * 0.62 : size) + track;
       }
+      const meta = document.getElementById('preview-meta');
+      if (meta) meta.textContent = `${size}px · 자간 ${track}px · 줄간격 ${pv.line}% · ${_previewIsDark ? '다크' : '라이트'} · ${layout.lines}줄`;
+      document.querySelectorAll('.pv-theme-btn').forEach(b => {
+        const on = b.dataset.pvTheme === pv.theme;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+
+    function setPreviewTheme(theme) {
+      state.settings.previewTheme = theme === 'dark' ? 'dark' : 'light';
+      renderPreview();
+      scheduleAutoSave();
     }
 
     // =========================================================================
@@ -3544,7 +3699,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
 
     function getEmbeddedProjectBytes() {
       const payload = serializeCurrentProject(false);
-      // JAMO-18 (v5.9): 스캔 글리프도 .jamo 아카이브에 함께 내장 (상한 없음 — 폰트 파일 안).
+      // JAMO-18 (v5.10): 스캔 글리프도 .jamo 아카이브에 함께 내장 (상한 없음 — 폰트 파일 안).
       const scanned = serializeScannedArchive(0);
       if (scanned) payload.scanned = scanned;
       return new TextEncoder().encode(JSON.stringify(payload));
@@ -3756,6 +3911,22 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       document.getElementById('val-tracking').textContent = state.settings.tracking;
       document.getElementById('range-jong').value = state.settings.jongGap;
       document.getElementById('val-jong').textContent = state.settings.jongGap;
+      // JAMO-19 (v5.10): 미리보기 조절 값 동기화
+      const pvSync = getPreviewSettings();
+      const pvSizeEl = document.getElementById('range-preview-size');
+      if (pvSizeEl) {
+        pvSizeEl.value = pvSync.size;
+        document.getElementById('val-preview-size').textContent = `${pvSync.size}px`;
+        document.getElementById('range-preview-tracking').value = pvSync.track;
+        document.getElementById('val-preview-tracking').textContent = `${pvSync.track}px`;
+        document.getElementById('range-preview-line').value = pvSync.line;
+        document.getElementById('val-preview-line').textContent = `${pvSync.line}%`;
+        document.querySelectorAll('.pv-theme-btn').forEach(b => {
+          const on = b.dataset.pvTheme === pvSync.theme;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+      }
       document.getElementById('header-project-name').textContent = state.fontName;
     }
 
@@ -3875,6 +4046,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       let base = 'MyFont';
       let num = 1;
       while (isDuplicateFontName(base + num, null)) num++;
+      _projectLoaded = true;
       state.projectId = 'proj_' + Date.now();
       state.fontName = base + num;
       state.seed = Math.floor(Math.random() * 900000) + 10000;
@@ -3900,7 +4072,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
         const el = document.getElementById('view-' + m);
         if (el) el.classList.toggle('hidden', m !== mode);
       });
-      // JAMO-18 (v5.9): 작업 단계 내비게이션 — 패드·PDF·스캔·미리보기에서만 보이고 현재 단계를 표시한다.
+      // JAMO-18 (v5.10): 작업 단계 내비게이션 — 패드·PDF·스캔·미리보기에서만 보이고 현재 단계를 표시한다.
       const wfNav = document.getElementById('workflow-nav');
       if (wfNav) {
         const wfOn = ['pad', 'pdf', 'scan', 'preview'].indexOf(mode) >= 0;
@@ -3918,9 +4090,69 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       if (mode === 'pdf') renderPdfView();
       if (mode === 'scan') { renderScanQueue(); renderSelectedScan(); }
       if (mode === 'preview') renderPreview();
+      // JAMO-21 (v5.10): 5단계 진행 표시(1/5~5/5)와 홈의 이어쓰기 복원 배너 갱신
+      updateStageProgress();
+      renderResumeBanner();
     }
 
-    // JAMO-18 (v5.9): 홈 — 최근 프로젝트 목록(이어서 작업하기). 프로젝트가 없으면 영역을 숨긴다.
+    // JAMO-21 (v5.10): 5단계 작업 진행 — 1/5 설정 · 2/5 패드 · 3/5 PDF · 4/5 스캔 · 5/5 미리보기
+    const STAGE_MODES = ['setup', 'pad', 'pdf', 'scan', 'preview'];
+    const STAGE_LABELS = { setup: '설정', pad: '패드', pdf: 'PDF', scan: '스캔', preview: '미리보기' };
+    let _resumeDismissed = false;
+    let _projectLoaded = false;
+    function getStageInfo(mode) {
+      const idx = Math.max(0, STAGE_MODES.indexOf(mode));
+      const m = STAGE_MODES[idx];
+      return { stage: idx + 1, total: 5, mode: m, label: STAGE_LABELS[m], text: `${idx + 1} / 5 · ${STAGE_LABELS[m]}` };
+    }
+    function updateStageProgress() {
+      const bar = document.getElementById('stage-progress');
+      if (!bar) return;
+      const visible = state.mode !== 'home';
+      bar.classList.toggle('hidden', !visible);
+      if (!visible) return;
+      const info = getStageInfo(state.mode);
+      const txt = document.getElementById('stage-progress-text');
+      if (txt) txt.textContent = info.text;
+      bar.querySelectorAll('.stage-dot').forEach(d => {
+        const s = Number(d.dataset.stage);
+        d.classList.toggle('on', s < info.stage);
+        d.classList.toggle('cur', s === info.stage);
+      });
+      bar.setAttribute('aria-label', `작업 진행 단계 ${info.stage} / 5 · ${info.label}`);
+    }
+    function getActiveSavedProject() {
+      const list = loadProjectsList().filter(p => p && p.id);
+      if (!list.length) return null;
+      let activeId = null;
+      try { activeId = localStorage.getItem(STORE_ACTIVE_KEY); } catch (e) {}
+      return list.find(p => p.id === activeId) || list[0];
+    }
+    function renderResumeBanner() {
+      const banner = document.getElementById('resume-banner');
+      if (!banner) return;
+      const proj = (state.mode === 'home' && !_resumeDismissed) ? getActiveSavedProject() : null;
+      if (!proj) { banner.classList.add('hidden'); return; }
+      const target = STAGE_MODES.indexOf(proj.lastWorkMode) >= 0 ? proj.lastWorkMode : 'setup';
+      const info = getStageInfo(target);
+      const written = Object.keys(proj.seedStrokes || {}).length;
+      const scanned = proj.scanned ? Object.keys(proj.scanned).length : 0;
+      document.getElementById('resume-title').textContent = proj.fontName || 'MyJamoFont';
+      const parts = [`${info.stage}/5 · ${info.label}`];
+      if (written) parts.push(`패드 ${written}자`);
+      if (scanned) parts.push(`스캔 ${scanned}자`);
+      document.getElementById('resume-meta').textContent = parts.join(' · ');
+      banner.classList.remove('hidden');
+      banner.dataset.projectId = proj.id || '';
+      banner.dataset.stage = String(info.stage);
+    }
+    function dismissResumeBanner() {
+      _resumeDismissed = true;
+      const banner = document.getElementById('resume-banner');
+      if (banner) banner.classList.add('hidden');
+    }
+
+    // JAMO-18 (v5.10): 홈 — 최근 프로젝트 목록(이어서 작업하기). 프로젝트가 없으면 영역을 숨긴다.
     function renderHomeProjects() {
       const wrap = document.getElementById('home-recent');
       const listEl = document.getElementById('home-recent-list');
@@ -3964,6 +4196,24 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       switchMode(target);
       showToast(`"${state.fontName}" 이어서 작업 시작!`);
     }
+
+    // JAMO-21 (v5.10): 이어쓰기 복원 배너 버튼 — 이어서 하기 / 닫기
+    const _btnResumeContinue = document.getElementById('btn-resume-continue');
+    if (_btnResumeContinue) _btnResumeContinue.addEventListener('click', async () => {
+      const proj = getActiveSavedProject();
+      if (!proj) { dismissResumeBanner(); return; }
+      await resumeSavedProject(proj);
+    });
+    const _btnResumeDismiss = document.getElementById('btn-resume-dismiss');
+    if (_btnResumeDismiss) _btnResumeDismiss.addEventListener('click', dismissResumeBanner);
+    // JAMO-21 (v5.10): 페이지를 닫거나 숨길 때 현재 진행 상태를 즉시 저장해 이어쓰기 복원을 보장한다.
+    //  - 첫 홈 화면(아무 프로젝트도 열지 않은 기본 상태)에서는 빈 프로젝트를 새로 저장하지 않는다.
+    function persistOnLeave() {
+      if (state.mode === 'home' && !_projectLoaded) return;
+      try { persistCurrentProject(true); } catch (e) {}
+    }
+    window.addEventListener('pagehide', persistOnLeave);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persistOnLeave(); });
 
     function renderProjectModal() {}
 
@@ -4029,15 +4279,41 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
     document.getElementById('range-stroke').addEventListener('input', e => { state.settings.strokeWidth = Number(e.target.value); document.getElementById('val-stroke').textContent = e.target.value; invalidateGlyphCaches(); renderDrawCanvas(); scheduleAutoSave(); });
 
     // Drawing Canvas Pointer Events
+    // JAMO-20 (v5.10): 모바일·태블릿 터치 그리기 안정화
+    //  - 활성 포인터 1개만 획을 그리고, 두 번째 손가락(핀치 줌)은 무시한다.
+    //  - OS 가 스크롤/제스처로 가로챈 pointercancel 은 획을 저장하지 않고 버린다.
+    //  - 마우스는 왼쪽 버튼만, 터치는 기본 포인터(isPrimary)만 그린다.
     const dCanvas = document.getElementById('draw-canvas');
+    let activePadPointerId = null;
     function getNormPt(e) {
       const r = dCanvas.getBoundingClientRect();
       return [Math.max(0.02, Math.min(0.98, (e.clientX - r.left) / r.width)), Math.max(0.02, Math.min(0.98, (e.clientY - r.top) / r.height))];
     }
-    dCanvas.addEventListener('pointerdown', e => { isDrawing = true; dCanvas.setPointerCapture(e.pointerId); currentStroke = [getNormPt(e)]; renderDrawCanvas(); });
-    dCanvas.addEventListener('pointermove', e => { if (!isDrawing) return; currentStroke.push(getNormPt(e)); renderDrawCanvas(); });
-    function endPadStroke() {
-      if (!isDrawing) return; isDrawing = false;
+    dCanvas.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (e.pointerType === 'touch' && e.isPrimary === false) return;
+      if (activePadPointerId !== null) return;
+      e.preventDefault();
+      activePadPointerId = e.pointerId;
+      isDrawing = true;
+      try { dCanvas.setPointerCapture(e.pointerId); } catch (err) {}
+      currentStroke = [getNormPt(e)];
+      renderDrawCanvas();
+    });
+    dCanvas.addEventListener('pointermove', e => {
+      if (!isDrawing || e.pointerId !== activePadPointerId) return;
+      e.preventDefault();
+      let evs = null;
+      try { evs = (typeof e.getCoalescedEvents === 'function') ? e.getCoalescedEvents() : null; } catch (err) { evs = null; }
+      if (evs && evs.length) evs.forEach(ev => currentStroke.push(getNormPt(ev)));
+      else currentStroke.push(getNormPt(e));
+      renderDrawCanvas();
+    });
+    function endPadStroke(e) {
+      if (e && activePadPointerId !== null && e.pointerId !== undefined && e.pointerId !== activePadPointerId) return;
+      if (!isDrawing) return;
+      isDrawing = false;
+      activePadPointerId = null;
       if (currentStroke.length > 0) {
         const ch = state.selectedChar;
         if (!state.seedStrokes[ch]) state.seedStrokes[ch] = [];
@@ -4047,8 +4323,18 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
         renderDrawCanvas(); syncPadSeedView(); updateCompletionBadge();
       }
     }
+    function cancelPadStroke(e) {
+      if (e && activePadPointerId !== null && e.pointerId !== undefined && e.pointerId !== activePadPointerId) return;
+      isDrawing = false;
+      activePadPointerId = null;
+      currentStroke = [];
+      renderDrawCanvas();
+    }
     dCanvas.addEventListener('pointerup', endPadStroke);
-    dCanvas.addEventListener('pointercancel', endPadStroke);
+    dCanvas.addEventListener('pointercancel', cancelPadStroke);
+    dCanvas.addEventListener('lostpointercapture', e => { if (isDrawing) endPadStroke(e); });
+    dCanvas.addEventListener('contextmenu', e => e.preventDefault());
+    ['gesturestart', 'gesturechange'].forEach(ev => dCanvas.addEventListener(ev, e => e.preventDefault()));
 
     // PDF View
     document.getElementById('btn-pdf-regen').addEventListener('click', () => { state.seed = Math.floor(Math.random() * 900000) + 10000; document.getElementById('setup-seed').value = state.seed; renderPdfView(); scheduleAutoSave(); showToast(`새 시드 #${state.seed} 반영됨!`); });
@@ -4078,8 +4364,26 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       if (k === 'kor') document.getElementById('preview-text').value = '안녕하세요! 내 손글씨 폰트입니다.\n가방이 거지 같아도, 왱왱 울던 쭈꾸미는 맛있어요.';
       if (k === 'eng') document.getElementById('preview-text').value = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ\nabcdefghijklmnopqrstuvwxyz\n0123456789 ~!@#$%^&*()_+';
       if (k === 'pangram') document.getElementById('preview-text').value = generateKorean160(state.seed).all.slice(0, 60).join('');
+      if (k === 'jong') document.getElementById('preview-text').value = '닭·값·삶·넓다·핥다·여덟\n0123456789 ~!@#$%^&*()_+';
       renderPreview();
     }));
+    // JAMO-19 (v5.10): 미리보기 크기·자간·줄간격 슬라이더 + 라이트/다크 테마
+    document.getElementById('range-preview-size').addEventListener('input', e => {
+      state.settings.previewSize = Number(e.target.value);
+      document.getElementById('val-preview-size').textContent = `${state.settings.previewSize}px`;
+      renderPreview(); scheduleAutoSave();
+    });
+    document.getElementById('range-preview-tracking').addEventListener('input', e => {
+      state.settings.previewTracking = Number(e.target.value);
+      document.getElementById('val-preview-tracking').textContent = `${state.settings.previewTracking}px`;
+      renderPreview(); scheduleAutoSave();
+    });
+    document.getElementById('range-preview-line').addEventListener('input', e => {
+      state.settings.previewLineHeight = Number(e.target.value);
+      document.getElementById('val-preview-line').textContent = `${state.settings.previewLineHeight}%`;
+      renderPreview(); scheduleAutoSave();
+    });
+    document.querySelectorAll('.pv-theme-btn').forEach(b => b.addEventListener('click', () => setPreviewTheme(b.dataset.pvTheme)));
     document.getElementById('range-scale').addEventListener('input', e => { state.settings.exportScale = Number(e.target.value); document.getElementById('val-scale').textContent = e.target.value + '%'; invalidateGlyphCaches(); scheduleAutoSave(); });
     document.getElementById('range-tracking').addEventListener('input', e => { state.settings.tracking = Number(e.target.value); document.getElementById('val-tracking').textContent = e.target.value; invalidateGlyphCaches(); renderPreview(); scheduleAutoSave(); });
     document.getElementById('range-jong').addEventListener('input', e => { state.settings.jongGap = Number(e.target.value); document.getElementById('val-jong').textContent = e.target.value; invalidateGlyphCaches(); renderPreview(); scheduleAutoSave(); });
@@ -4088,8 +4392,9 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       document.getElementById('preview-canvas').toBlob(b => downloadBlob(b, `${state.fontName}_preview.png`));
     });
     document.getElementById('btn-export-svg').addEventListener('click', () => {
-      const dataUrl = document.getElementById('preview-canvas').toDataURL('image/png');
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="320"><image href="${dataUrl}" width="900" height="320"/></svg>`;
+      const c = document.getElementById('preview-canvas');
+      const dataUrl = c.toDataURL('image/png');
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${c.width}" height="${c.height}"><image href="${dataUrl}" width="${c.width}" height="${c.height}"/></svg>`;
       downloadBlob(new Blob([svg], { type: 'image/svg+xml' }), `${state.fontName}_preview.svg`);
     });
 
@@ -4187,6 +4492,8 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       return { x: (cx - ox) / s, y: (cy - oy) / s, s, ox, oy };
     }
     _scanCanvas.addEventListener('pointerdown', e => {
+      // JAMO-20 (v5.10): 터치 핀치/스크롤과 모서리 드래그 충돌 방지 — 기본 손가락만 모서리를 끈다.
+      if (e.pointerType === 'touch' && e.isPrimary === false) return;
       const item = state.scanQueue[state.selectedScanIdx];
       if (!item) return;
       const p = _getScanImageCoords(e);
@@ -4196,10 +4503,11 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
         const d = Math.hypot(c.x - p.x, c.y - p.y);
         if (d < bestD) { bestD = d; best = i; }
       });
-      if (best >= 0) { _dragCornerIdx = best; _scanCanvas.setPointerCapture(e.pointerId); _scanCanvas.style.cursor = 'grabbing'; }
+      if (best >= 0) { e.preventDefault(); _dragCornerIdx = best; _scanCanvas.setPointerCapture(e.pointerId); _scanCanvas.style.cursor = 'grabbing'; }
     });
     _scanCanvas.addEventListener('pointermove', e => {
       if (_dragCornerIdx < 0) return;
+      e.preventDefault();
       const item = state.scanQueue[state.selectedScanIdx];
       const p = _getScanImageCoords(e);
       if (!item || !p) return;
@@ -4219,6 +4527,8 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
     };
     _scanCanvas.addEventListener('pointerup', _endCornerDrag);
     _scanCanvas.addEventListener('pointercancel', _endCornerDrag);
+    _scanCanvas.addEventListener('contextmenu', e => e.preventDefault());
+    ['gesturestart', 'gesturechange'].forEach(ev => _scanCanvas.addEventListener(ev, e => e.preventDefault()));
 
     // Pad Keyboard Shortcuts (← / → / Ctrl+Z)
     window.addEventListener('keydown', e => {
@@ -4235,13 +4545,20 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       }
     });
 
-    // JAMO-18 (v5.9): 키보드 단축키 — 이름 입력 칸에서 Enter 로 다음 단계
+    // JAMO-18 (v5.10): 키보드 단축키 — 이름 입력 칸에서 Enter 로 다음 단계
     document.getElementById('setup-font-name').addEventListener('keydown', e => {
       if (e.key === 'Enter') { e.preventDefault(); if (validateWizardName()) document.getElementById('btn-wiz-next').click(); }
     });
-    // JAMO-18 (v5.9): 미리보기 문장에서 Ctrl(⌘)+Enter 로 바로 폰트 빌드
+    // JAMO-18 (v5.10): 미리보기 문장에서 Ctrl(⌘)+Enter 로 바로 폰트 빌드
     document.getElementById('preview-text').addEventListener('keydown', e => {
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); document.getElementById('btn-build-font').click(); }
+    });
+
+    // JAMO-21 (v5.10): Escape 로 이어쓰기 복원 배너 닫기
+    window.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      const rb = document.getElementById('resume-banner');
+      if (rb && !rb.classList.contains('hidden')) dismissResumeBanner();
     });
 
     // Init
@@ -4253,7 +4570,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
   </script>
   <script>
     // =========================================================================
-    // JAMO-17 (v5.9): PWA 서비스워커 등록 + 새 버전(waiting) 알림 배너
+    // JAMO-17 (v5.10): PWA 서비스워커 등록 + 새 버전(waiting) 알림 배너
     //  - http(s) 배포 환경(보안 컨텍스트)에서만 동작한다. file:// 로컬 열기에서는 아무 것도 하지 않음(오류 0).
     //  - 새 서비스워커가 waiting 상태가 되면 하단 배너("새 버전이 준비됐어요 · 새로고침")를 띄우고,
     //    [새로고침] 을 누르면 SKIP_WAITING 메시지를 보낸 뒤 새 워커 활성화(controllerchange) 시 리로드한다.

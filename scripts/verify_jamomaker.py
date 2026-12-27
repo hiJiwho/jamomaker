@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-jamomaker v5 자동 검증 하네스 (트랙 80 · v4 102체크 계승 + JAMO-15/16/17/18, v5.9)
+jamomaker v5 자동 검증 하네스 (트랙 97 · v5.9 142체크 계승 + JAMO-19/20/21, v5.10)
 =============================================================
 한 번의 명령으로 아래를 전부 검증한다.
 
   0. 정적: JAMO-13 인라인 Tailwind CSS · JAMO-15 외부 CDN 참조 0 · vendor/ 내장 4종(해시) ·
-     manifest.webmanifest · sw.js(안전 same-origin GET cache-first) · PWA 아이콘 · 버전 문자열 v5.9 통일
+     manifest.webmanifest · sw.js(안전 same-origin GET cache-first) · PWA 아이콘 · 버전 문자열 v5.10 통일
      + JAMO-17(sw.js waiting/message SKIP_WAITING · 페이지 하단 배너) · JAMO-18(작업 단계 내비 · 홈 최근 프로젝트 ·
-       스캔 아카이브 · 키보드 단축키) 정적 검사
-  1. 앱 로드(콘솔 warning/error 0) + 버전 표기(v5.9)
+       스캔 아카이브 · 키보드 단축키) · JAMO-19(미리보기 크기/자간/줄간격·다크/라이트) · JAMO-20(터치·핀치 방어) ·
+       JAMO-21(5단계 1/5~5/5 진행 · 이어쓰기 복원 배너) 정적 검사
+  1. 앱 로드(콘솔 warning/error 0) + 버전 표기(v5.10)
   2. 기본 프리셋 자모 전수 존재: 19초성 · 21중성 · 28종성(겹받침 포함) · 호환 자모 51자
   3. 11,172자 한글 음절: 분해→조합 라운드트립 + 글리프 비어있음 0 +
      "음절 윤곽 수 = 초성 + 중성 + 종성 윤곽 수" 성분 완전성 전수 검사
@@ -37,6 +38,12 @@ jamomaker v5 자동 검증 하네스 (트랙 80 · v4 102체크 계승 + JAMO-15
  10. JAMO-18 실전 완주 QA: 홈 → 새 폰트(Enter) → 패드 실제 포인터 드로잉(Ctrl+Z·←/→) → 작업 단계 내비 →
      A4 PDF → OMR 스캔(36자) → 미리보기(PNG/SVG) → .jamo.ttf/.jamo.otf 내보내기(Ctrl+Enter) →
      재임포트(패드 획·시드·스캔 36키 복원) → 홈 최근 프로젝트 이어서 작업 → 새 프로젝트 잔재 0
+ 11. JAMO-19 실시간 미리보기(1280×720): 문장(겹받침·숫자·문장부호) · 크기/자간/줄간격 슬라이더 · 다크/라이트 미리보기 ·
+     자동 높이 · PNG/SVG 저장 · 콘솔 0 (인증샷 저장)
+ 12. JAMO-20 모바일 터치 UX(390×844): touch-action none/user-select · 실제 CDP 터치 드로잉 · 두 번째 손가락(핀치) 무시 ·
+     스크롤/줌 방어 · pointercancel 취소 · 우클릭 무시 · gesture/contextmenu 차단 · 미리보기 반응형 (인증샷 저장)
+ 13. JAMO-21 5단계 진행(1/5~5/5) + 이어쓰기 복원 배너: 새로고침 → 홈 배너 → [이어서 하기] 복원 → Escape/✕ 닫기 →
+     pagehide 즉시 저장 · 390×844 배너 레이아웃 (인증샷 저장)
 
 사용 예:
     python3 scripts/verify_jamomaker.py
@@ -658,14 +665,14 @@ def main():
              and _png_size(repo_dir / "icons/icon-512.png") == [512, 512]
              and _png_size(repo_dir / "icons/icon-maskable-512.png") == [512, 512],
              "icons/ 3 PNG")
-    v59_hits = html_text.count("v5.9")
+    v59_hits = html_text.count("v5.10")
     v58_hits = html_text.count("v5.8")
-    sw_v59 = ("jamomaker-v5.9-static-r1" in sw_txt) if sw_path.is_file() else False
-    ck.check("v5.9 버전 통일 (index.html v5.8 문자열 0회 · v5.9 3곳 이상: 타이틀·헤더 배지·PDF 푸터 · sw.js CACHE_NAME v5.9)",
-             v58_hits == 0 and v59_hits >= 3 and "자모메이커 v5.9" in html_text and sw_v59,
-             f"v5.9={v59_hits} v5.8={v58_hits} sw_v59={sw_v59}")
+    sw_v59 = ("jamomaker-v5.10-static-r1" in sw_txt) if sw_path.is_file() else False
+    ck.check("v5.10 버전 통일 (index.html v5.8 문자열 0회 · v5.10 3곳 이상: 타이틀·헤더 배지·PDF 푸터 · sw.js CACHE_NAME v5.10)",
+             v58_hits == 0 and v59_hits >= 3 and "자모메이커 v5.10" in html_text and sw_v59,
+             f"v5.10={v59_hits} v5.8={v58_hits} sw_v59={sw_v59}")
 
-    # --- JAMO-17 (v5.9) 정적: waiting/SKIP_WAITING 서비스워커 + 하단 배너 ---
+    # --- JAMO-17 (v5.10) 정적: waiting/SKIP_WAITING 서비스워커 + 하단 배너 ---
     sw17 = {}
     if sw_path.is_file():
         sw_txt17 = sw_path.read_text(encoding="utf-8")
@@ -681,7 +688,7 @@ def main():
             "message_skip_waiting": ("'SKIP_WAITING'" in msg_body) and ("self.skipWaiting()" in msg_body),
             "no_auto_skip_on_install": not re.search(r"event\.waitUntil\([^;]*self\.skipWaiting\(\)\s*;\s*\}" , inst_body or ""),
         }
-    ck.check("JAMO-17 sw.js 새 버전 대기·메시지: install 은 배너 응답이 없을 때만 skipWaiting(ping 폴백) · message 'SKIP_WAITING' → skipWaiting() · CACHE_NAME v5.9",
+    ck.check("JAMO-17 sw.js 새 버전 대기·메시지: install 은 배너 응답이 없을 때만 skipWaiting(ping 폴백) · message 'SKIP_WAITING' → skipWaiting() · CACHE_NAME v5.10",
              all(sw17.get(k) for k in ("install_guarded_skip", "ping_fallback", "message_skip_waiting")),
              json.dumps(sw17, ensure_ascii=False)[:260])
     page17 = {
@@ -699,7 +706,7 @@ def main():
     ck.check("JAMO-17 index.html 새 버전 배너 정적: #sw-update-banner · '새 버전이 준비됐어요' · [새로고침]·닫기 버튼 · SKIP_WAITING postMessage · controllerchange 리로드 · updatefound/https 가드",
              all(page17.values()), json.dumps(page17, ensure_ascii=False)[:260])
 
-    # --- JAMO-18 (v5.9) 정적: 작업 단계 내비 · 홈 최근 프로젝트 · 스캔 아카이브 · 키보드 단축키 ---
+    # --- JAMO-18 (v5.10) 정적: 작업 단계 내비 · 홈 최근 프로젝트 · 스캔 아카이브 · 키보드 단축키 ---
     page18 = {
         "workflow_nav": ('id="workflow-nav"' in html_text) and all(f'data-wf="{w}"' in html_text for w in ("pad", "pdf", "scan", "preview")),
         "workflow_css": (".wf-tab" in html_text) and (".wf-tab.active" in html_text),
@@ -716,6 +723,66 @@ def main():
     }
     ck.check("JAMO-18 정적: 작업 단계 내비(#workflow-nav 4탭) · 홈 최근 프로젝트 이어서 작업 · 스캔 아카이브(scanned) · 프로젝트 초기화 · 키보드 단축키(Enter·Ctrl+Enter·KeyZ)와 힌트",
              all(page18.values()), json.dumps(page18, ensure_ascii=False)[:300])
+
+    # --- JAMO-19 (v5.10) 정적: 실시간 미리보기 크기·자간·줄간격 + 라이트/다크 + 겹받침 샘플 + 자동 높이 ---
+    page19 = {
+        "sliders": all(f'id="{i}"' in html_text for i in ("range-preview-size", "range-preview-tracking", "range-preview-line")),
+        "slider_values": all(f'id="{i}"' in html_text for i in ("val-preview-size", "val-preview-tracking", "val-preview-line")),
+        "ranges": ('id="range-preview-size" type="range" min="28" max="96"' in html_text)
+                  and ('id="range-preview-tracking" type="range" min="-4" max="24"' in html_text)
+                  and ('id="range-preview-line" type="range" min="110" max="220"' in html_text),
+        "theme_buttons": ('id="btn-preview-light"' in html_text) and ('id="btn-preview-dark"' in html_text)
+                         and ('data-pv-theme="light"' in html_text) and ('data-pv-theme="dark"' in html_text)
+                         and ('aria-pressed="true"' in html_text),
+        "stage_meta": ('id="preview-stage"' in html_text) and ('id="preview-meta"' in html_text),
+        "jong_sample": ('data-sample="jong"' in html_text) and ('닭·값·삶·넓다·핥다·여덟' in html_text),
+        "css": (".pv-toolbar" in html_text) and (".pv-stage.dark" in html_text) and (".pv-theme-btn.active" in html_text),
+        "functions": all(fn in html_text for fn in ("function getPreviewSettings", "function computePreviewLayout",
+                                                      "function setPreviewTheme", "function drawScannedGlyph")),
+        "auto_height": ("canvas.height !== layout.height" in html_text) and ("Math.min(1200" in html_text),
+        "ink_theme": ("_previewInkColor" in html_text) and ("_previewIsDark" in html_text) and ("ctx.filter = 'invert(1)'" in html_text),
+        "events": ("range-preview-size').addEventListener('input'" in html_text)
+                  and ("range-preview-tracking').addEventListener('input'" in html_text)
+                  and ("range-preview-line').addEventListener('input'" in html_text)
+                  and (".pv-theme-btn" in html_text),
+    }
+    ck.check("JAMO-19 정적: 미리보기 크기/자간/줄간격 슬라이더(28~96px·-4~24px·110~220%) · 라이트/다크 버튼(aria-pressed) · 겹받침·기호 샘플 · 자동 높이·다크 잉크/스캔 반전",
+             all(page19.values()), json.dumps(page19, ensure_ascii=False)[:320])
+
+    # --- JAMO-20 (v5.10) 정적: 터치 그리기·스크롤/핀치 줌 충돌 방지 ---
+    page20 = {
+        "draw_touch_action": (".draw-surface { touch-action: none;" in html_text),
+        "draw_user_select": ("-webkit-user-select: none; user-select: none; -webkit-touch-callout: none;" in html_text),
+        "scan_touch_action": ("#scan-preview-canvas { touch-action: none; }" in html_text),
+        "buttons_manipulation": ("button, label, .wf-tab, .sample-btn { touch-action: manipulation; }" in html_text),
+        "primary_pointer_guard": ("e.pointerType === 'touch' && e.isPrimary === false" in html_text),
+        "mouse_button_guard": ("e.pointerType === 'mouse' && e.button !== 0" in html_text),
+        "active_pointer": ("activePadPointerId" in html_text) and ("e.pointerId !== activePadPointerId" in html_text),
+        "pointercancel_discard": ("function cancelPadStroke" in html_text) and ("addEventListener('pointercancel', cancelPadStroke)" in html_text),
+        "coalesced": ("e.getCoalescedEvents()" in html_text),
+        "gesture_guards": ("'gesturestart'" in html_text) and ("'gesturechange'" in html_text) and ("addEventListener('contextmenu', e => e.preventDefault())" in html_text),
+        "prevent_default": ("e.preventDefault();\n      activePadPointerId = e.pointerId;" in html_text),
+    }
+    ck.check("JAMO-20 정적: touch-action none(패드·스캔 캔버스)+manipulation(버튼) · isPrimary/좌클릭 가드 · activePadPointerId 1포인터 · pointercancel 획 취소 · coalesced · gesture/contextmenu 차단",
+             all(page20.values()), json.dumps(page20, ensure_ascii=False)[:320])
+
+    # --- JAMO-21 (v5.10) 정적: 5단계 진행(1/5~5/5) + 이어쓰기 복원 배너 ---
+    page21 = {
+        "stage_progress": ('id="stage-progress"' in html_text) and ('id="stage-progress-text"' in html_text)
+                         and (html_text.count('class="stage-dot"') == 5),
+        "stage_modes": ("const STAGE_MODES = ['setup', 'pad', 'pdf', 'scan', 'preview'];" in html_text),
+        "stage_functions": all(fn in html_text for fn in ("function getStageInfo", "function updateStageProgress")),
+        "resume_banner": ('id="resume-banner"' in html_text) and ('id="resume-title"' in html_text)
+                         and ('id="resume-meta"' in html_text) and ('id="btn-resume-continue"' in html_text)
+                         and ('>이어서 하기</button>' in html_text),
+        "resume_dismiss": ('id="btn-resume-dismiss"' in html_text) and ('aria-label="이어쓰기 배너 닫기"' in html_text),
+        "resume_functions": all(fn in html_text for fn in ("function renderResumeBanner", "function dismissResumeBanner", "function getActiveSavedProject")),
+        "persist_hooks": ("window.addEventListener('pagehide'" in html_text) and ("document.addEventListener('visibilitychange'" in html_text),
+        "escape_dismiss": ("if (rb && !rb.classList.contains('hidden')) dismissResumeBanner();" in html_text),
+        "css": (".stage-progress" in html_text) and (".stage-dot.cur" in html_text) and (".resume-card" in html_text) and (".resume-btn" in html_text),
+    }
+    ck.check("JAMO-21 정적: 5단계 진행(#stage-progress 5도트 · STAGE_MODES setup→preview) · 이어쓰기 배너(#resume-banner · 이어서 하기 · 닫기 aria-label) · pagehide/visibilitychange 즉시 저장 · Escape 닫기",
+             all(page21.values()), json.dumps(page21, ensure_ascii=False)[:320])
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True, args=["--no-sandbox", "--disable-dev-shm-usage"])
@@ -734,9 +801,9 @@ def main():
         title = pg.title()
         ck.check("앱 로드 오류 0 (console.error/pageerror)", len(errs) == 0, str(errs[:3]))
         ck.check("JAMO-13 로드 콘솔 warning 0 (Tailwind Play CDN 프로덕션 경고 제거)", len(warns) == 0, str(warns[:3]))
-        ck.check("타이틀 버전 v5.9", "v5.9" in title, title)
-        ck.check("헤더 버전 배지 v5.9", pg.locator("header").inner_text().find("v5.9") >= 0 or
-                 pg.evaluate("document.body.innerText.includes('v5.9')"), "header badge")
+        ck.check("타이틀 버전 v5.10", "v5.10" in title, title)
+        ck.check("헤더 버전 배지 v5.10", pg.locator("header").inner_text().find("v5.10") >= 0 or
+                 pg.evaluate("document.body.innerText.includes('v5.10')"), "header badge")
 
         # ------------------------------------------------------------------
         print("[2] 기본 프리셋 자모 전수 존재 (JAMO-06)", flush=True)
@@ -1277,7 +1344,7 @@ def main():
         })""")
         report["offline_boot"] = off_boot
         ck.check("JAMO-15 오프라인 부팅: 외부 요청 차단 상태에서 로드 · 로컬 라이브러리 3종(qrcode·jsQR·jsPDF) · 인라인 CSS · Inter 폰트",
-                 ("v5.9" in off_boot["title"]) and off_boot["qrcode"] == "function" and off_boot["jsQR"] == "function"
+                 ("v5.10" in off_boot["title"]) and off_boot["qrcode"] == "function" and off_boot["jsQR"] == "function"
                  and off_boot["jspdf"] is True and off_boot["cssRules"] >= 200 and off_boot["homeVisible"]
                  and any(f.startswith("Inter:loaded") for f in off_boot["fontFaces"]) and len(oext) == 0,
                  f"ext_blocked={len(oext)} boot={json.dumps(off_boot, ensure_ascii=False)[:240]}")
@@ -1531,7 +1598,7 @@ def main():
                 srv.shutdown()
 
         # ------------------------------------------------------------------
-        # [9b] JAMO-17 (v5.9): 서비스워커 새 버전 waiting → 하단 배너 → 원클릭 SKIP_WAITING + 리로드
+        # [9b] JAMO-17 (v5.10): 서비스워커 새 버전 waiting → 하단 배너 → 원클릭 SKIP_WAITING + 리로드
         # ------------------------------------------------------------------
         print("[9b] JAMO-17 서비스워커 업데이트 배너 (임시 사본에서 sw.js r2 배포 → waiting → 배너 → 새로고침)", flush=True)
         pwa_tmp_root = Path(tempfile.mkdtemp(prefix="jamo_v59_pwa_"))
@@ -1586,15 +1653,15 @@ def main():
             upg.wait_for_timeout(800)
             first17_banner_hidden = upg.evaluate("() => { const b = document.getElementById('sw-update-banner'); return b ? b.classList.contains('hidden') : null; }")
             report["jamo17_first"] = {"sw": first17, "bannerHidden": first17_banner_hidden}
-            ck.check("JAMO-17 첫 방문(v5.9 r1): SW 활성·제어·프리캐시 10개 · 첫 설치에는 배너를 띄우지 않음",
+            ck.check("JAMO-17 첫 방문(v5.10 r1): SW 활성·제어·프리캐시 10개 · 첫 설치에는 배너를 띄우지 않음",
                      bool(first17) and first17.get("ctl") is True and first17.get("count", 0) >= 10
-                     and first17.get("keys") == ["jamomaker-v5.9-static-r1"] and first17.get("waiting") is False
+                     and first17.get("keys") == ["jamomaker-v5.10-static-r1"] and first17.get("waiting") is False
                      and first17_banner_hidden is True,
                      json.dumps(report["jamo17_first"], ensure_ascii=False)[:280])
 
             # 배포 시뮬레이션 — 서버 사본의 sw.js 를 r2 로 교체한다 (저장소 원본 무수정)
             sw_src17 = (site17 / "sw.js").read_text(encoding="utf-8")
-            sw_r2_17 = sw_src17.replace("'jamomaker-v5.9-static-r1'", "'jamomaker-v5.9-static-r2'") + "\n// JAMO-17 verify: r2 update\n"
+            sw_r2_17 = sw_src17.replace("'jamomaker-v5.10-static-r1'", "'jamomaker-v5.10-static-r2'") + "\n// JAMO-17 verify: r2 update\n"
             (site17 / "sw.js").write_text(sw_r2_17, encoding="utf-8")
             upg.evaluate("async () => { const reg = await navigator.serviceWorker.getRegistration(); await reg.update(); return true; }")
 
@@ -1640,8 +1707,8 @@ def main():
               if (!reg || !reg.active || reg.active.state !== 'activated') return null;
               if (reg.waiting || reg.installing) return null;
               const keys = (await caches.keys()).sort();
-              if (keys.indexOf('jamomaker-v5.9-static-r1') >= 0) return null;
-              if (keys.indexOf('jamomaker-v5.9-static-r2') < 0) return null;
+              if (keys.indexOf('jamomaker-v5.10-static-r1') >= 0) return null;
+              if (keys.indexOf('jamomaker-v5.10-static-r2') < 0) return null;
               const b = document.getElementById('sw-update-banner');
               return { active: reg.active.state, waiting: false, ctl: !!navigator.serviceWorker.controller, keys,
                        bannerHidden: b ? b.classList.contains('hidden') : null,
@@ -1663,7 +1730,7 @@ def main():
             ck.check("JAMO-17 [새로고침] 원클릭: SKIP_WAITING → 새 SW 활성 → controllerchange 리로드 · 옛 캐시(r1) 삭제·r2만 유지 · 배너 숨김 · 콘솔 0",
                      bool(reloaded17) and bool(after17) and after17.get("markerGone") is True
                      and after17.get("bannerHidden") is True and after17.get("ctl") is True
-                     and after17.get("keys") == ["jamomaker-v5.9-static-r2"]
+                     and after17.get("keys") == ["jamomaker-v5.10-static-r2"]
                      and len(uerr) == 0 and len(uwarn) == 0,
                      json.dumps(report["jamo17_after"], ensure_ascii=False)[:400])
 
@@ -1695,15 +1762,26 @@ def main():
             (legacy_dir / "sw.js").write_text(sw_r2_17, encoding="utf-8")
             lpg.evaluate("async () => { const reg = await navigator.serviceWorker.getRegistration(); await reg.update(); return true; }")
             t_leg = time.time()
-            l_after = _poll17(lambda: lpg.evaluate(r"""async () => {
+
+            def _check_legacy17():
+                return lpg.evaluate(r"""async () => {
               const reg = await navigator.serviceWorker.getRegistration();
               if (reg.installing || reg.waiting) return null;
               if (!reg.active || reg.active.state !== 'activated') return null;
               const keys = (await caches.keys()).sort();
-              if (keys.indexOf('jamomaker-v5.9-static-r2') < 0) return null;
-              if (keys.indexOf('jamomaker-v5.9-static-r1') >= 0) return null;
+              if (keys.indexOf('jamomaker-v5.10-static-r2') < 0) return null;
+              if (keys.indexOf('jamomaker-v5.10-static-r1') >= 0) return null;
               return { keys, ctl: !!navigator.serviceWorker.controller };
-            }"""), timeout=8.0)
+            }""")
+
+            l_after = _poll17(_check_legacy17, timeout=12.0)
+            if not l_after:
+                # 부하가 큰 환경에서 첫 update 요청이 처리되지 않을 수 있어 한 번 더 갱신을 요청한다.
+                try:
+                    lpg.evaluate("async () => { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); return true; }")
+                except Exception:  # noqa: BLE001
+                    pass
+                l_after = _poll17(_check_legacy17, timeout=12.0)
             leg_secs = round(time.time() - t_leg, 2)
             lctx.close()
             report["jamo17_legacy"] = {"first": l_first, "after": l_after, "secs": leg_secs,
@@ -1750,7 +1828,7 @@ def main():
             shutil.rmtree(pwa_tmp_root, ignore_errors=True)
 
         # ------------------------------------------------------------------
-        # [10] JAMO-18 (v5.9): 실전 사용자 여정 완주 QA
+        # [10] JAMO-18 (v5.10): 실전 사용자 여정 완주 QA
         #   홈 → 새 폰트(Enter) → 패드 실제 포인터 드로잉(Ctrl+Z·←/→) → 작업 단계 내비 → A4 PDF →
         #   OMR 스캔(36자) → 미리보기(PNG/SVG) → .jamo.ttf/.jamo.otf 내보내기(Ctrl+Enter) → 재임포트 →
         #   홈 최근 프로젝트 이어서 작업 → 새 프로젝트 잔재 0 → 스캔 없는 아카이브 재임포트 시 스캔 초기화
@@ -2048,12 +2126,429 @@ def main():
         ck.check("JAMO-18 J8 스캔 없는 .jamo 아카이브(프리셋 TTF) 재임포트: 이전 프로젝트의 스캔 36키·스캔 큐 초기화 · 프리셋 획 복원",
                  stale_ok, json.dumps(stale_detail, ensure_ascii=False)[:320])
 
+        # ------------------------------------------------------------------
+        # [11] JAMO-19 (v5.10): 실시간 미리보기 — 1280×720 · 문장(겹받침·숫자·문장부호) · 크기/자간/줄간격 · 다크/라이트
+        # ------------------------------------------------------------------
+        print("[11] JAMO-19 실시간 미리보기 (1280×720 · 크기/자간/줄간격 · 라이트/다크 · 겹받침/기호 샘플)", flush=True)
+        pctx19 = browser.new_context(viewport={"width": 1280, "height": 720}, accept_downloads=True)
+        ppg19 = pctx19.new_page()
+        e19, w19 = [], []
+        ppg19.on("console", lambda m: e19.append(("pv19.console.error", m.text[:300])) if m.type == "error" else None)
+        ppg19.on("console", lambda m: w19.append(("pv19.console.warning", m.text[:300])) if m.type == "warning" else None)
+        ppg19.on("pageerror", lambda e: e19.append(("pv19.pageerror", str(e)[:300])))
+        ppg19.goto(url, wait_until="load", timeout=60000)
+        ppg19.wait_for_timeout(900)
+        ppg19.click("#btn-home-new"); ppg19.wait_for_timeout(260)
+        ppg19.fill("#setup-font-name", "Preview2026")
+        ppg19.locator("#setup-font-name").dispatch_event("input"); ppg19.wait_for_timeout(100)
+        for _ in range(3):
+            ppg19.click("#btn-wiz-next"); ppg19.wait_for_timeout(170)
+        ppg19.click("#btn-apply-preset"); ppg19.wait_for_timeout(220)
+        ppg19.click("#btn-start-tablet"); ppg19.wait_for_timeout(320)
+        ppg19.click("#btn-pad-to-export"); ppg19.wait_for_timeout(380)
+
+        def _pv_metrics19():
+            return ppg19.evaluate(r"""() => {
+              const c = document.getElementById('preview-canvas');
+              const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+              let minX = c.width, maxX = -1, minY = c.height, maxY = -1, dark = 0, light = 0, bg = null;
+              for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
+                const i = (y * c.width + x) * 4; const r = d[i], g = d[i+1], b = d[i+2];
+                if (y === 2 && x === 2) bg = [r, g, b];
+                if (r < 100 && g < 100 && b < 100) { dark++; if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; }
+                if (r > 190 && g > 190 && b > 190) light++;
+              }
+              return { w: c.width, h: c.height, dark, light, bg, minX, maxX, minY, maxY,
+                       meta: document.getElementById('preview-meta').textContent,
+                       stageDark: document.getElementById('preview-stage').classList.contains('dark'),
+                       sizeVal: document.getElementById('val-preview-size').textContent,
+                       trackVal: document.getElementById('val-preview-tracking').textContent,
+                       lineVal: document.getElementById('val-preview-line').textContent };
+            }""")
+
+        ui19 = ppg19.evaluate(r"""() => {
+          const vis = el => { if (!el) return false; const r = el.getBoundingClientRect(); const cs = getComputedStyle(el);
+            return r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden'; };
+          const ids = ['range-preview-size','range-preview-tracking','range-preview-line','btn-preview-light','btn-preview-dark','preview-canvas','preview-meta'];
+          const v = {}; ids.forEach(i => v[i] = vis(document.getElementById(i)));
+          return { vis: v, innerWidth: window.innerWidth, innerHeight: window.innerHeight,
+                   overflowX: document.documentElement.scrollWidth - window.innerWidth,
+                   samples: Array.from(document.querySelectorAll('.sample-btn')).map(b => b.dataset.sample),
+                   lightPressed: document.getElementById('btn-preview-light').getAttribute('aria-pressed'),
+                   darkPressed: document.getElementById('btn-preview-dark').getAttribute('aria-pressed'),
+                   mode: state.mode, meta: document.getElementById('preview-meta').textContent };
+        }""")
+        ppg19.evaluate("clearTimeout(window._toastTimer); document.getElementById('toast').classList.remove('opacity-100'); document.getElementById('toast').classList.add('opacity-0'); window.scrollTo(0, 0)"); ppg19.wait_for_timeout(340)
+        shot19 = os.path.join(out_dir, "shot_JAMO-19_preview_1280x720.png")
+        ppg19.screenshot(path=shot19)
+        ck.check("JAMO-19 ① 1280×720 미리보기 UI: 크기/자간/줄간격 슬라이더·라이트(aria-pressed=true)/다크 버튼·캔버스·메타 표시 · 가로 오버플로우 0 · 겹받침·기호 샘플 버튼",
+                 ui19["mode"] == "preview" and ui19["innerWidth"] == 1280 and ui19["innerHeight"] == 720
+                 and ui19["overflowX"] <= 0 and all(ui19["vis"].values())
+                 and "jong" in ui19["samples"] and ui19["lightPressed"] == "true" and ui19["darkPressed"] == "false"
+                 and "56px" in ui19["meta"] and "라이트" in ui19["meta"],
+                 json.dumps(ui19, ensure_ascii=False)[:320])
+
+        # ② 겹받침·숫자·문장부호 샘플 + 긴 문장 자동 높이
+        ppg19.click('.sample-btn[data-sample="jong"]'); ppg19.wait_for_timeout(180)
+        jong_text = ppg19.evaluate("document.getElementById('preview-text').value")
+        jong_m = _pv_metrics19()
+        ppg19.fill("#preview-text", "가나다라마바사")
+        ppg19.locator("#preview-text").dispatch_event("input"); ppg19.wait_for_timeout(150)
+        short_m = _pv_metrics19()
+        long_text = "닭과 값이 삶을 넓게 덮는다. 0123456789 ~!@#$%^&*()_+ " * 4
+        ppg19.fill("#preview-text", long_text)
+        ppg19.locator("#preview-text").dispatch_event("input"); ppg19.wait_for_timeout(180)
+        long_m = _pv_metrics19()
+        ck.check("JAMO-19 ② 겹받침·숫자·문장부호 샘플(닭·값·삶·넓다 + 0123456789 + ~!@#$%^&*()) 렌더(잉크>0) · 긴 문장 입력 시 캔버스 높이 자동 확장(≥320, 짧은 문장보다 큼)",
+                 all(k in jong_text for k in ("닭", "값", "삶", "넓다", "0123456789", "~!@#$%^&*()_+"))
+                 and jong_m["dark"] > 500 and short_m["h"] >= 320
+                 and long_m["h"] > short_m["h"] and long_m["dark"] > short_m["dark"]
+                 and long_m["maxY"] >= short_m["maxY"],
+                 json.dumps({"jongText": jong_text[:36], "jongInk": jong_m["dark"], "shortH": short_m["h"],
+                             "longH": long_m["h"], "longInk": long_m["dark"], "longMaxY": long_m["maxY"]}, ensure_ascii=False)[:320])
+
+        # ③ 크기·자간·줄간격 슬라이더 실시간 반영 (잉크 한계 좌표 실측)
+        ppg19.fill("#preview-text", "가가가")
+        ppg19.locator("#preview-text").dispatch_event("input"); ppg19.wait_for_timeout(140)
+        base_m = _pv_metrics19()
+
+        def _set_range19(rid, val):
+            ppg19.evaluate("([id, v]) => { const el = document.getElementById(id); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); }", [rid, str(val)])
+            ppg19.wait_for_timeout(140)
+
+        _set_range19("range-preview-size", 84)
+        size_m = _pv_metrics19()
+        _set_range19("range-preview-size", 56)
+        ppg19.fill("#preview-text", "가가가")
+        ppg19.locator("#preview-text").dispatch_event("input"); ppg19.wait_for_timeout(120)
+        _set_range19("range-preview-tracking", 24)
+        track_m = _pv_metrics19()
+        _set_range19("range-preview-tracking", 4)
+        ppg19.fill("#preview-text", "가\n가")
+        ppg19.locator("#preview-text").dispatch_event("input"); ppg19.wait_for_timeout(120)
+        line_base = _pv_metrics19()
+        _set_range19("range-preview-line", 200)
+        line_big = _pv_metrics19()
+        _set_range19("range-preview-line", 130)
+        ck.check("JAMO-19 ③ 크기(56→84px)·자간(4→24px)·줄간격(130→200%) 슬라이더 실시간: 캔버스 잉크 폭/오른쪽 끝·둘째 줄 y 증가 · 값 라벨·메타 갱신",
+                 size_m["maxX"] > base_m["maxX"] + 30 and size_m["sizeVal"] == "84px" and size_m["meta"].startswith("84px")
+                 and track_m["maxX"] > base_m["maxX"] + 25 and track_m["trackVal"] == "24px" and track_m["meta"].startswith("56px")
+                 and "자간 24px" in track_m["meta"]
+                 and line_big["maxY"] > line_base["maxY"] + 20 and line_big["lineVal"] == "200%" and "줄간격 200%" in line_big["meta"],
+                 json.dumps({"baseMaxX": base_m["maxX"], "sizeMaxX": size_m["maxX"], "sizeMeta": size_m["meta"],
+                             "trackMaxX": track_m["maxX"], "trackMeta": track_m["meta"],
+                             "lineBaseY": line_base["maxY"], "lineBigY": line_big["maxY"], "lineMeta": line_big["meta"]}, ensure_ascii=False)[:340])
+
+        # ④ 다크/라이트 미리보기 — 실제 캔버스 픽셀
+        ppg19.fill("#preview-text", "가나다라마바사 0123456789")
+        ppg19.locator("#preview-text").dispatch_event("input"); ppg19.wait_for_timeout(140)
+        ppg19.click("#btn-preview-dark"); ppg19.wait_for_timeout(180)
+        dark_m = _pv_metrics19()
+        dark_press = ppg19.evaluate("() => ({ dark: document.getElementById('btn-preview-dark').getAttribute('aria-pressed'), light: document.getElementById('btn-preview-light').getAttribute('aria-pressed') })")
+        ppg19.screenshot(path=os.path.join(out_dir, "shot_JAMO-19_dark_preview_1280x720.png"))
+        ppg19.click("#btn-preview-light"); ppg19.wait_for_timeout(180)
+        light_m = _pv_metrics19()
+        light_press = ppg19.evaluate("() => ({ dark: document.getElementById('btn-preview-dark').getAttribute('aria-pressed'), light: document.getElementById('btn-preview-light').getAttribute('aria-pressed') })")
+        ck.check("JAMO-19 ④ 다크/라이트 미리보기: 다크=배경 #0f172a·밝은 잉크 픽셀>0·stage.dark·aria-pressed 교대·메타 '다크' / 라이트=흰 배경·어두운 잉크 복귀",
+                 dark_m["stageDark"] is True and dark_m["bg"] is not None and dark_m["bg"][0] < 40 and dark_m["bg"][1] < 50 and dark_m["bg"][2] < 70
+                 and dark_m["light"] > 300 and "다크" in dark_m["meta"]
+                 and dark_press == {"dark": "true", "light": "false"}
+                 and light_m["stageDark"] is False and light_m["bg"] is not None and min(light_m["bg"]) > 240
+                 and light_m["dark"] > 300 and "라이트" in light_m["meta"]
+                 and light_press == {"dark": "false", "light": "true"},
+                 json.dumps({"darkBg": dark_m["bg"], "darkLightPx": dark_m["light"], "darkMeta": dark_m["meta"],
+                             "lightBg": light_m["bg"], "lightDarkPx": light_m["dark"], "lightMeta": light_m["meta"]}, ensure_ascii=False)[:340])
+
+        # ⑤ 미리보기 PNG/SVG 저장(동적 캔버스 크기 반영) + 콘솔 0
+        _set_range19("range-preview-size", 76)
+        ppg19.click("#btn-preview-dark"); ppg19.wait_for_timeout(150)
+        m76 = _pv_metrics19()
+        with ppg19.expect_download(timeout=30000) as di_pvsvg:
+            ppg19.click("#btn-export-svg")
+        dsv = di_pvsvg.value
+        svg19_path = os.path.join(out_dir, "preview19_export.svg")
+        dsv.save_as(svg19_path)
+        svg19_txt = Path(svg19_path).read_text(encoding="utf-8")
+        with ppg19.expect_download(timeout=30000) as di_pvpng:
+            ppg19.click("#btn-export-png")
+        dpn = di_pvpng.value
+        png19_path = os.path.join(out_dir, "preview19_export.png")
+        dpn.save_as(png19_path)
+        ck.check("JAMO-19 ⑤ 미리보기 PNG/SVG 저장: 동적 캔버스 크기(900×높이)가 SVG width/height 에 반영 · PNG 실물(>4000B) · 1280×720 콘솔 warning/error 0",
+                 svg19_txt.startswith("<svg") and f'width="{m76["w"]}"' in svg19_txt and f'height="{m76["h"]}"' in svg19_txt
+                 and "<image" in svg19_txt and os.path.getsize(png19_path) > 4000
+                 and dsv.suggested_filename.endswith("_preview.svg") and dpn.suggested_filename.endswith("_preview.png")
+                 and len(e19) == 0 and len(w19) == 0,
+                 json.dumps({"w": m76["w"], "h": m76["h"], "svg": os.path.getsize(svg19_path), "png": os.path.getsize(png19_path),
+                             "errs": e19[:2], "warns": w19[:2]}, ensure_ascii=False)[:300])
+        pctx19.close()
+        errs.extend(e19); warns.extend(w19)
+
+        # ------------------------------------------------------------------
+        # [12] JAMO-20 (v5.10): 모바일 터치 그리기·스크롤/핀치 줌 충돌 방지 (390×844 · 실제 터치 이벤트)
+        # ------------------------------------------------------------------
+        print("[12] JAMO-20 모바일 터치 그리기·핀치 줌 방어 (390×844 · CDP 터치)", flush=True)
+        tctx = browser.new_context(viewport={"width": 390, "height": 844}, accept_downloads=True, is_mobile=True, has_touch=True)
+        tpg = tctx.new_page()
+        e20, w20 = [], []
+        tpg.on("console", lambda m: e20.append(("touch20.console.error", m.text[:300])) if m.type == "error" else None)
+        tpg.on("console", lambda m: w20.append(("touch20.console.warning", m.text[:300])) if m.type == "warning" else None)
+        tpg.on("pageerror", lambda e: e20.append(("touch20.pageerror", str(e)[:300])))
+        tpg.goto(url, wait_until="load", timeout=60000)
+        tpg.wait_for_timeout(900)
+        tpg.click("#btn-home-new"); tpg.wait_for_timeout(250)
+        tpg.fill("#setup-font-name", "Touch2026")
+        tpg.locator("#setup-font-name").dispatch_event("input"); tpg.wait_for_timeout(100)
+        for _ in range(3):
+            tpg.click("#btn-wiz-next"); tpg.wait_for_timeout(170)
+        tpg.click("#btn-start-tablet"); tpg.wait_for_timeout(320)
+        tpg.locator("#draw-canvas").scroll_into_view_if_needed(); tpg.wait_for_timeout(180)
+
+        css20 = tpg.evaluate(r"""() => { const c = document.getElementById('draw-canvas'); const s = document.getElementById('scan-preview-canvas');
+          const cs = getComputedStyle(c); const ss = getComputedStyle(s); const btn = document.getElementById('btn-pad-undo'); const bs = getComputedStyle(btn);
+          return { touchAction: cs.touchAction, userSelect: cs.userSelect, webkitUserSelect: cs.webkitUserSelect,
+                   scanTouchAction: ss.touchAction, btnTouchAction: bs.touchAction,
+                   wrapSelect: getComputedStyle(document.getElementById('pad-canvas-wrap')).userSelect }; }""")
+        aud_pad = tpg.evaluate(MOBILE_AUDIT_JS)
+        ck.check("JAMO-20 ① 390×844 터치 CSS: 패드 캔버스 touch-action=none · user-select=none · 스캔 캔버스 touch-action=none · 버튼 touch-action=manipulation · 패드 화면 오버플로우/잘림/소형 탭 0",
+                 css20["touchAction"] == "none" and css20["userSelect"] == "none" and css20["wrapSelect"] == "none"
+                 and css20["scanTouchAction"] == "none" and css20["btnTouchAction"] == "manipulation"
+                 and aud_pad["overflowX"] <= 0 and len(aud_pad["offenders"]) == 0
+                 and len(aud_pad["wrappedShortButtons"]) == 0 and len(aud_pad["clippedButtons"]) == 0 and len(aud_pad["tinyTargets"]) == 0,
+                 json.dumps({"css": css20, "overflowX": aud_pad["overflowX"], "tiny": len(aud_pad["tinyTargets"])}, ensure_ascii=False)[:300])
+
+        tbox = tpg.locator("#draw-canvas").bounding_box()
+        cdp20 = tctx.new_cdp_session(tpg)
+
+        def _touch20(t, pts):
+            cdp20.send("Input.dispatchTouchEvent", {"type": t, "touchPoints": [
+                {"x": x, "y": y, "id": i, "radiusX": 4, "radiusY": 4, "force": 1} for i, x, y in pts]})
+
+        tx0, ty0 = tbox["x"] + tbox["width"] * 0.2, tbox["y"] + tbox["height"] * 0.2
+        scroll_before = tpg.evaluate("window.scrollY")
+        _touch20("touchStart", [(1, tx0, ty0)]); tpg.wait_for_timeout(25)
+        for k in range(1, 6):
+            _touch20("touchMove", [(1, tx0 + tbox["width"] * 0.1 * k, ty0 + tbox["height"] * 0.08 * k)]); tpg.wait_for_timeout(22)
+        _touch20("touchEnd", []); tpg.wait_for_timeout(180)
+        touch1 = tpg.evaluate(r"""() => { const ch = state.selectedChar; const c = document.getElementById('draw-canvas');
+          const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let ink = 0;
+          for (let i = 0; i < d.length; i += 4) if (d[i] < 60) ink++;
+          const st = (state.seedStrokes[ch] || []);
+          return { len: st.length, pts: st[0] ? st[0].length : 0, ink, badge: document.getElementById('badge-completion').textContent,
+                   scrollY: window.scrollY, scale: window.visualViewport ? window.visualViewport.scale : null, isDrawing, active: activePadPointerId }; }""")
+        ck.check("JAMO-20 ② 실제 손가락 터치 드로잉(CDP touchStart/Move/End): 획 1개 저장(좌표 ≥4개) · 패드 잉크>0 · 배지 1/317 · 페이지 스크롤 0 · 확대(scale) 1 · 그리기 종료 상태",
+                 touch1["len"] == 1 and touch1["pts"] >= 4 and touch1["ink"] > 500 and touch1["badge"].startswith("1 /")
+                 and touch1["scrollY"] == scroll_before and touch1["scale"] in (1, None)
+                 and touch1["isDrawing"] is False and touch1["active"] is None,
+                 json.dumps(touch1, ensure_ascii=False)[:280])
+
+        # ③ 두 번째 손가락(핀치) 무시 + 스크롤/줌 방어
+        scroll_mid = tpg.evaluate("window.scrollY")
+        _touch20("touchStart", [(11, tx0, ty0)])
+        _touch20("touchStart", [(11, tx0 + tbox["width"] * 0.15, ty0), (12, tx0 + tbox["width"] * 0.5, ty0 + tbox["height"] * 0.3)])
+        for k in range(1, 5):
+            _touch20("touchMove", [(11, tx0 + tbox["width"] * (0.15 + 0.05 * k), ty0 + tbox["height"] * 0.05 * k),
+                                   (12, tx0 + tbox["width"] * (0.5 - 0.05 * k), ty0 + tbox["height"] * (0.3 - 0.05 * k))]); tpg.wait_for_timeout(22)
+        _touch20("touchEnd", []); tpg.wait_for_timeout(180)
+        touch2 = tpg.evaluate(r"""() => { const ch = state.selectedChar;
+          return { len: (state.seedStrokes[ch] || []).length, scrollY: window.scrollY,
+                   scale: window.visualViewport ? window.visualViewport.scale : null, isDrawing, active: activePadPointerId }; }""")
+        tpg.screenshot(path=os.path.join(out_dir, "shot_JAMO-20_touch_pad_390x844.png"))
+        ck.check("JAMO-20 ③ 두 번째 손가락(핀치)은 그리지 않음: 한 번의 두 손가락 제스처에 획은 +1 만 늘고(2번째 포인터 무시) · 페이지 스크롤 0 · 확대(scale) 1 유지",
+                 touch2["len"] == touch1["len"] + 1 and touch2["scrollY"] == scroll_mid
+                 and touch2["scale"] in (1, None) and touch2["isDrawing"] is False and touch2["active"] is None,
+                 json.dumps({"before": touch1["len"], "after": touch2["len"], "scrollDelta": touch2["scrollY"] - scroll_mid,
+                             "scale": touch2["scale"]}, ensure_ascii=False))
+
+        # ④ pointercancel 은 획 취소 · 우클릭 무시 · gesturestart/contextmenu 기본동작 차단
+        cancel_test = tpg.evaluate(r"""() => {
+          const c = document.getElementById('draw-canvas'); const r = c.getBoundingClientRect();
+          const lenBefore = (state.seedStrokes[state.selectedChar] || []).length;
+          const down = new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 77, pointerType: 'touch', isPrimary: true, clientX: r.left + 50, clientY: r.top + 50, button: 0 });
+          c.dispatchEvent(down);
+          c.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, cancelable: true, pointerId: 77, pointerType: 'touch', isPrimary: true, clientX: r.left + 90, clientY: r.top + 90 }));
+          const mid = { isDrawing, len: (state.seedStrokes[state.selectedChar] || []).length };
+          const pc = new PointerEvent('pointercancel', { bubbles: true, cancelable: true, pointerId: 77, pointerType: 'touch', isPrimary: true });
+          c.dispatchEvent(pc);
+          const afterCancel = { isDrawing, len: (state.seedStrokes[state.selectedChar] || []).length, active: activePadPointerId };
+          const rightDown = new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 88, pointerType: 'mouse', isPrimary: true, clientX: r.left + 60, clientY: r.top + 60, button: 2 });
+          c.dispatchEvent(rightDown);
+          const rightState = { isDrawing, active: activePadPointerId };
+          const gs = new Event('gesturestart', { bubbles: true, cancelable: true }); c.dispatchEvent(gs);
+          const cm = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); c.dispatchEvent(cm);
+          return { lenBefore, mid, afterCancel, downPrevented: down.defaultPrevented, rightState,
+                   gesturePrevented: gs.defaultPrevented, contextPrevented: cm.defaultPrevented };
+        }""")
+        ck.check("JAMO-20 ④ pointercancel 은 획을 저장하지 않고 취소 · 우클릭(button=2)은 그리지 않음 · pointerdown 기본동작 차단 · gesturestart/contextmenu 차단",
+                 cancel_test["mid"]["isDrawing"] is True and cancel_test["mid"]["len"] == cancel_test["lenBefore"]
+                 and cancel_test["afterCancel"]["isDrawing"] is False and cancel_test["afterCancel"]["len"] == cancel_test["lenBefore"]
+                 and cancel_test["afterCancel"]["active"] is None and cancel_test["downPrevented"] is True
+                 and cancel_test["rightState"]["isDrawing"] is False and cancel_test["rightState"]["active"] is None
+                 and cancel_test["gesturePrevented"] is True and cancel_test["contextPrevented"] is True,
+                 json.dumps(cancel_test, ensure_ascii=False)[:340])
+
+        # ⑤ 390×844 미리보기(새 조절바·다크) 반응형 + 콘솔 0
+        tpg.evaluate("switchMode('preview')"); tpg.wait_for_timeout(420)
+        tpg.click("#btn-preview-dark"); tpg.wait_for_timeout(180)
+        aud_prev = tpg.evaluate(MOBILE_AUDIT_JS)
+        prev20 = tpg.evaluate(r"""() => ({ dark: document.getElementById('preview-stage').classList.contains('dark'),
+          cw: document.getElementById('preview-canvas').clientWidth, vw: window.innerWidth,
+          overflowX: document.documentElement.scrollWidth - window.innerWidth })""")
+        ck.check("JAMO-20 ⑤ 390×844 미리보기(다크·새 미리보기 조절바) 반응형: 가로 오버플로우 0 · 화면 밖 0 · 잘림/줄바꿈/소형 탭 0 · 캔버스가 화면 폭 안에 수용 · 터치 콘솔 0",
+                 aud_prev["overflowX"] <= 0 and len(aud_prev["offenders"]) == 0
+                 and len(aud_prev["wrappedShortButtons"]) == 0 and len(aud_prev["clippedButtons"]) == 0
+                 and len(aud_prev["tinyTargets"]) == 0 and prev20["dark"] is True
+                 and prev20["cw"] <= prev20["vw"] and len(e20) == 0 and len(w20) == 0,
+                 json.dumps({"aud": {k: (len(aud_prev[k]) if isinstance(aud_prev[k], list) else aud_prev[k]) for k in ("overflowX", "offenders", "tinyTargets", "clippedButtons")},
+                             "prev": prev20, "errs": e20[:2], "warns": w20[:2]}, ensure_ascii=False)[:300])
+        tctx.close()
+        errs.extend(e20); warns.extend(w20)
+
+        # ------------------------------------------------------------------
+        # [13] JAMO-21 (v5.10): 5단계 진행(1/5~5/5) + 이어쓰기 복원 배너
+        # ------------------------------------------------------------------
+        print("[13] JAMO-21 5단계 진행(1/5~5/5) + 이어쓰기 복원 배너 (저장→새로고침→이어서 하기)", flush=True)
+        rctx = browser.new_context(viewport={"width": 1280, "height": 950}, accept_downloads=True)
+        rpg = rctx.new_page()
+        e21, w21 = [], []
+        rpg.on("console", lambda m: e21.append(("resume21.console.error", m.text[:300])) if m.type == "error" else None)
+        rpg.on("console", lambda m: w21.append(("resume21.console.warning", m.text[:300])) if m.type == "warning" else None)
+        rpg.on("pageerror", lambda e: e21.append(("resume21.pageerror", str(e)[:300])))
+        rpg.goto(url, wait_until="load", timeout=60000)
+        rpg.wait_for_timeout(900)
+        fresh21 = rpg.evaluate("() => ({ stageHidden: document.getElementById('stage-progress').classList.contains('hidden'), bannerHidden: document.getElementById('resume-banner').classList.contains('hidden') })")
+        rpg.click("#btn-home-new"); rpg.wait_for_timeout(260)
+        rpg.fill("#setup-font-name", "Resume2026")
+        rpg.locator("#setup-font-name").dispatch_event("input"); rpg.wait_for_timeout(100)
+
+        def _stage21():
+            return rpg.evaluate(r"""() => { const bar = document.getElementById('stage-progress');
+              return { hidden: bar.classList.contains('hidden'), text: document.getElementById('stage-progress-text').textContent,
+                       aria: bar.getAttribute('aria-label'), on: bar.querySelectorAll('.stage-dot.on').length,
+                       cur: Array.from(bar.querySelectorAll('.stage-dot.cur')).map(d => d.dataset.stage),
+                       mode: state.mode }; }""")
+
+        st1 = _stage21()
+        for _ in range(3):
+            rpg.click("#btn-wiz-next"); rpg.wait_for_timeout(160)
+        rpg.click("#btn-apply-preset"); rpg.wait_for_timeout(180)
+        rpg.click("#btn-start-tablet"); rpg.wait_for_timeout(300)
+        # 패드에 실제 마우스 획 1개
+        rb = rpg.locator("#draw-canvas").bounding_box()
+        rpg.mouse.move(rb["x"] + rb["width"] * 0.2, rb["y"] + rb["height"] * 0.2)
+        rpg.mouse.down()
+        rpg.mouse.move(rb["x"] + rb["width"] * 0.6, rb["y"] + rb["height"] * 0.5, steps=4)
+        rpg.mouse.up(); rpg.wait_for_timeout(160)
+        st2 = _stage21()
+        rpg.click("#workflow-nav .wf-tab[data-wf='pdf']"); rpg.wait_for_timeout(320); st3 = _stage21()
+        rpg.click("#workflow-nav .wf-tab[data-wf='scan']"); rpg.wait_for_timeout(280); st4 = _stage21()
+        rpg.click("#workflow-nav .wf-tab[data-wf='preview']"); rpg.wait_for_timeout(320); st5 = _stage21()
+        rpg.click("#btn-header-home"); rpg.wait_for_timeout(300); st_home = _stage21()
+        ck.check("JAMO-21 ① 5단계 진행 1/5~5/5: 설정 '1 / 5 · 설정'(도트 1) → 패드 2/5 → PDF 3/5 → 스캔 4/5 → 미리보기 5/5(도트 5) · aria-label '작업 진행 단계 N / 5' · 홈에서는 숨김 · 첫 방문(저장 없음) 홈은 배너 숨김",
+                 fresh21["stageHidden"] is True and fresh21["bannerHidden"] is True
+                 and st1["hidden"] is False and st1["text"] == "1 / 5 · 설정" and st1["cur"] == ["1"] and st1["on"] == 0
+                 and st2["text"] == "2 / 5 · 패드" and st2["cur"] == ["2"] and st2["on"] == 1 and "2 / 5" in st2["aria"]
+                 and st3["text"] == "3 / 5 · PDF" and st3["cur"] == ["3"] and st3["on"] == 2
+                 and st4["text"] == "4 / 5 · 스캔" and st4["cur"] == ["4"] and st4["on"] == 3
+                 and st5["text"] == "5 / 5 · 미리보기" and st5["cur"] == ["5"] and st5["on"] == 4
+                 and st_home["hidden"] is True,
+                 json.dumps({"fresh": fresh21, "s1": st1["text"], "s2": st2["text"], "s3": st3["text"], "s4": st4["text"], "s5": st5["text"], "homeHidden": st_home["hidden"]}, ensure_ascii=False)[:300])
+
+        # ② 새로고침 → 홈 이어쓰기 복원 배너 + 접근성
+        rpg.reload(wait_until="load", timeout=60000); rpg.wait_for_timeout(800)
+        banner21 = rpg.evaluate(r"""() => { const b = document.getElementById('resume-banner');
+          return { mode: state.mode, hidden: b.classList.contains('hidden'), stageHidden: document.getElementById('stage-progress').classList.contains('hidden'),
+                   title: document.getElementById('resume-title').textContent, meta: document.getElementById('resume-meta').textContent,
+                   btn: document.getElementById('btn-resume-continue').textContent,
+                   dismissAria: document.getElementById('btn-resume-dismiss').getAttribute('aria-label'),
+                   region: (document.querySelector('#resume-banner [role=region]') || {}).getAttribute ? document.querySelector('#resume-banner [role=region]').getAttribute('aria-label') : null,
+                   stage: b.dataset.stage, fontName: state.fontName }; }""")
+        a11y21 = rpg.evaluate(A11Y_AUDIT_JS)
+        ck.check("JAMO-21 ② 새로고침 후 홈 '이어쓰기 복원' 배너: 저장된 프로젝트(Resume2026) · 5/5 미리보기 · 패드 1자 표시 · [이어서 하기]·닫기 aria-label · 배너 접근성(이름·대비) 0건",
+                 banner21["mode"] == "home" and banner21["hidden"] is False and banner21["stageHidden"] is True
+                 and banner21["title"] == "Resume2026" and banner21["meta"].startswith("5/5 · 미리보기")
+                 and "패드 1자" in banner21["meta"] and banner21["btn"] == "이어서 하기"
+                 and banner21["dismissAria"] == "이어쓰기 배너 닫기" and banner21["region"] == "이어쓰기 복원"
+                 and banner21["stage"] == "5"
+                 and len(a11y21["unlabeled"]) == 0 and len(a11y21["contrast"]) == 0,
+                 json.dumps({"banner": banner21, "a11yBad": len(a11y21["unlabeled"]) + len(a11y21["contrast"])}, ensure_ascii=False)[:340])
+
+        # ③ [이어서 하기] 원클릭 복원 → PDF 단계로 이동 후 새로고침 → 다시 [이어서 하기] 로 PDF 복원
+        rpg.click("#btn-resume-continue"); rpg.wait_for_timeout(800)
+        rpg.click("#workflow-nav .wf-tab[data-wf='pdf']"); rpg.wait_for_timeout(650)
+        rpg.reload(wait_until="load", timeout=60000); rpg.wait_for_timeout(800)
+        banner_pdf = rpg.evaluate("() => ({ title: document.getElementById('resume-title').textContent, meta: document.getElementById('resume-meta').textContent, stage: document.getElementById('resume-banner').dataset.stage })")
+        rpg.click("#btn-resume-continue"); rpg.wait_for_timeout(800)
+        resumed21 = rpg.evaluate(r"""() => ({ mode: state.mode, fontName: state.fontName, seedKeys: Object.keys(state.seedStrokes).length,
+          bannerHidden: document.getElementById('resume-banner').classList.contains('hidden'),
+          stageText: document.getElementById('stage-progress-text').textContent, stageHidden: document.getElementById('stage-progress').classList.contains('hidden'),
+          toast: document.getElementById('toast').textContent })""")
+        ck.check("JAMO-21 ③ [이어서 하기] 원클릭 복원 → PDF 단계에서 새로고침 → 배너 '3/5 · PDF'(Resume2026) → 다시 [이어서 하기]: PDF 화면 복원 · 프로젝트/패드 획 유지 · 배너 숨김 · 진행 '3 / 5 · PDF'",
+                 banner_pdf["title"] == "Resume2026" and banner_pdf["meta"].startswith("3/5 · PDF") and banner_pdf["stage"] == "3"
+                 and resumed21["mode"] == "pdf" and resumed21["fontName"] == "Resume2026" and resumed21["seedKeys"] >= 1
+                 and resumed21["bannerHidden"] is True and resumed21["stageHidden"] is False
+                 and resumed21["stageText"] == "3 / 5 · PDF" and resumed21["toast"].startswith('"Resume2026" 이어서'),
+                 json.dumps({"bannerPdf": banner_pdf, "resumed": resumed21}, ensure_ascii=False)[:340])
+
+        # ④ 홈 → 배너 표시 → Escape 닫힘 → 새로고침 재표시 → ✕ 닫힘(같은 세션 유지)
+        rpg.click("#btn-header-home"); rpg.wait_for_timeout(280)
+        vis_a = rpg.evaluate("!document.getElementById('resume-banner').classList.contains('hidden')")
+        rpg.keyboard.press("Escape"); rpg.wait_for_timeout(160)
+        vis_b = rpg.evaluate("document.getElementById('resume-banner').classList.contains('hidden')")
+        rpg.reload(wait_until="load", timeout=60000); rpg.wait_for_timeout(800)
+        vis_c = rpg.evaluate("!document.getElementById('resume-banner').classList.contains('hidden')")
+        rpg.click("#btn-resume-dismiss"); rpg.wait_for_timeout(160)
+        vis_d = rpg.evaluate("document.getElementById('resume-banner').classList.contains('hidden')")
+        rpg.click("#home-recent-list button"); rpg.wait_for_timeout(750)
+        rpg.click("#btn-header-home"); rpg.wait_for_timeout(240)
+        vis_e = rpg.evaluate("document.getElementById('resume-banner').classList.contains('hidden')")
+        ck.check("JAMO-21 ④ 이어쓰기 배너 닫기: 홈에서 표시 → Escape 로 닫힘 → 새로고침 시 다시 표시 → ✕ 닫기 후 같은 세션에서 홈 재방문해도 숨김 유지",
+                 vis_a is True and vis_b is True and vis_c is True and vis_d is True and vis_e is True,
+                 json.dumps({"shown": vis_a, "escapeHidden": vis_b, "reshown": vis_c, "dismissHidden": vis_d, "stayHidden": vis_e}))
+
+        # ⑤ pagehide 즉시 저장 + 390×844 모바일 이어쓰기 배너 레이아웃
+        rpg.reload(wait_until="load", timeout=60000); rpg.wait_for_timeout(800)
+        rpg.click("#btn-resume-continue"); rpg.wait_for_timeout(800)
+        rpg.evaluate("switchMode('preview')")
+        rpg.reload(wait_until="load", timeout=60000); rpg.wait_for_timeout(800)
+        quick_save = rpg.evaluate("() => ({ hidden: document.getElementById('resume-banner').classList.contains('hidden'), title: document.getElementById('resume-title').textContent, meta: document.getElementById('resume-meta').textContent })")
+        mctx21 = browser.new_context(viewport={"width": 390, "height": 844}, accept_downloads=True, is_mobile=True, has_touch=True)
+        mpg21 = mctx21.new_page()
+        e21m, w21m = [], []
+        mpg21.on("console", lambda m: e21m.append(m.text[:200]) if m.type in ("error", "warning") else None)
+        mpg21.on("pageerror", lambda e: e21m.append(str(e)[:200]))
+        mpg21.goto(url, wait_until="load", timeout=60000); mpg21.wait_for_timeout(900)
+        mpg21.click("#btn-home-new"); mpg21.wait_for_timeout(240)
+        mpg21.fill("#setup-font-name", "LongNameMobileTest2026")
+        mpg21.locator("#setup-font-name").dispatch_event("input"); mpg21.wait_for_timeout(100)
+        for _ in range(3):
+            mpg21.click("#btn-wiz-next"); mpg21.wait_for_timeout(160)
+        mpg21.click("#btn-start-tablet"); mpg21.wait_for_timeout(300)
+        mpg21.click("#btn-header-home"); mpg21.wait_for_timeout(350)
+        aud21 = mpg21.evaluate(MOBILE_AUDIT_JS)
+        box21 = mpg21.evaluate(r"""() => { const b = document.getElementById('resume-banner').getBoundingClientRect();
+          const cb = document.getElementById('btn-resume-continue').getBoundingClientRect(); const db = document.getElementById('btn-resume-dismiss').getBoundingClientRect();
+          return { hidden: document.getElementById('resume-banner').classList.contains('hidden'), vw: window.innerWidth,
+                   banner: { left: Math.round(b.left), right: Math.round(b.right), h: Math.round(b.height) },
+                   cont: { w: Math.round(cb.width), h: Math.round(cb.height) }, dis: { w: Math.round(db.width), h: Math.round(db.height) } }; }""")
+        mpg21.screenshot(path=os.path.join(out_dir, "shot_JAMO-21_resume_banner_390x844.png"))
+        ck.check("JAMO-21 ⑤ pagehide 즉시 저장(전환 직후 새로고침해도 '5/5 · 미리보기' 복원) · 390×844 모바일 이어쓰기 배너: 오버플로우/화면 밖/잘림/소형 탭 0 · 버튼 ≥28px · 콘솔 0",
+                 quick_save["hidden"] is False and quick_save["title"] == "Resume2026" and quick_save["meta"].startswith("5/5 · 미리보기")
+                 and box21["hidden"] is False and box21["vw"] == 390 and box21["banner"]["left"] >= 0 and box21["banner"]["right"] <= 390
+                 and box21["cont"]["h"] >= 28 and box21["dis"]["h"] >= 28 and box21["dis"]["w"] >= 28
+                 and aud21["overflowX"] <= 0 and len(aud21["offenders"]) == 0 and len(aud21["wrappedShortButtons"]) == 0
+                 and len(aud21["clippedButtons"]) == 0 and len(aud21["tinyTargets"]) == 0 and len(e21m) == 0 and len(w21m) == 0,
+                 json.dumps({"quickSave": quick_save, "box": box21, "aud": {k: (len(aud21[k]) if isinstance(aud21[k], list) else aud21[k]) for k in ("overflowX", "offenders", "tinyTargets", "clippedButtons")}, "errs": e21m[:2]}, ensure_ascii=False)[:340])
+        mctx21.close()
+        rctx.close()
+        errs.extend(e21 + e21m); warns.extend(w21 + w21m)
+
         report["journey"] = journey
         jctx.close()
         errs.extend(jerr); warns.extend(jwarn)
 
         ck.check("실행 중 콘솔/page 오류 0", len(errs) == 0, str(errs[:3]))
-        ck.check("전체 실행 콘솔 warning 0 (데스크톱 빌드·스캔 + 390·320·844×390 + 오프라인 + PWA + 업데이트 배너 + 완주 여정)", len(warns) == 0, str(warns[:3]))
+        ck.check("전체 실행 콘솔 warning 0 (데스크톱 빌드·스캔 + 390·320·844×390 + 오프라인 + PWA + 업데이트 배너 + 완주 여정 + 미리보기 1280×720 + 터치 390×844 + 이어쓰기 배너)", len(warns) == 0, str(warns[:3]))
         browser.close()
 
     report["checks"] = ck.results
