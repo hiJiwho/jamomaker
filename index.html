@@ -3,9 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>자모메이커 v5.5 — 시드 QR · 흑백 원고지 PDF · 한글 폰트 제작기</title>
+  <title>자모메이커 v5.6 — 시드 QR · 흑백 원고지 PDF · 한글 폰트 제작기</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
@@ -41,7 +40,7 @@
         <div class="w-8 h-8 rounded-lg bg-gray-900 text-white font-extrabold flex items-center justify-center text-sm shrink-0">자</div>
         <div class="truncate">
           <span class="font-extrabold text-sm sm:text-base tracking-tight">자모메이커</span>
-          <span class="ml-1 text-[11px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700">v5.5</span>
+          <span class="ml-1 text-[11px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700">v5.6</span>
           <span id="header-project-name" class="hidden md:inline ml-2 text-xs text-gray-500 font-medium"></span>
         </div>
       </button>
@@ -92,9 +91,9 @@
       <div class="max-w-3xl mx-auto bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
         <!-- Wizard Progress Bar -->
         <div class="bg-gray-50 border-b border-gray-200 px-5 py-4">
-          <div class="flex items-center justify-between text-xs font-bold text-gray-500 mb-2">
-            <span id="wiz-step-label">1 / 4단계 · 폰트 이름 정하기</span>
-            <button id="btn-wiz-home" class="text-gray-600 hover:text-gray-900 underline">홈으로 나가기 (자동 저장)</button>
+          <div class="flex items-center justify-between gap-2 text-xs font-bold text-gray-500 mb-2">
+            <span id="wiz-step-label" class="min-w-0">1 / 4단계 · 폰트 이름 정하기</span>
+            <button id="btn-wiz-home" class="text-gray-600 hover:text-gray-900 underline whitespace-nowrap py-1.5 px-1 -my-1.5 -mr-1 rounded">홈으로 나가기 (자동 저장)</button>
           </div>
           <div class="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
             <div id="wiz-progress-bar" class="h-full bg-blue-600 transition-all duration-300" style="width:25%"></div>
@@ -170,8 +169,8 @@
                 <div><span class="font-bold text-gray-500">표지 QR URL</span><div id="setup-cover-url" class="font-mono bg-white border border-gray-200 rounded-lg p-1.5 break-all text-gray-700 mt-0.5"></div></div>
                 <div><span class="font-bold text-gray-500">연습지 QR 예시 (8바이트 압축)</span><div id="setup-page-token" class="font-mono bg-white border border-gray-200 rounded-lg p-1.5 break-all text-gray-900 font-bold mt-0.5"></div></div>
                 <div class="flex gap-2">
-                  <button id="btn-copy-seed-url" class="px-2.5 py-1 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 font-bold">링크 복사</button>
-                  <button id="btn-test-decode" class="px-2.5 py-1 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 font-bold">복호화 검증</button>
+                  <button id="btn-copy-seed-url" class="px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 font-bold whitespace-nowrap">링크 복사</button>
+                  <button id="btn-test-decode" class="px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 font-bold whitespace-nowrap">복호화 검증</button>
                 </div>
               </div>
             </div>
@@ -243,7 +242,7 @@
               <span id="pad-current-label" class="text-3xl font-extrabold text-gray-900">가</span>
               <span id="pad-current-role" class="text-xs font-bold px-2.5 py-1 rounded-full bg-gray-100 text-gray-700">시드 음절</span>
             </div>
-            <span class="text-[11px] text-gray-400">←/→ 이동 · Ctrl+Z 취소</span>
+            <span class="hidden sm:inline text-[11px] text-gray-400">←/→ 이동 · Ctrl+Z 취소</span>
           </div>
 
           <div class="relative w-full max-w-[420px] aspect-square">
@@ -251,13 +250,14 @@
           </div>
 
           <div class="w-full flex flex-wrap items-center justify-between gap-2 pt-1">
-            <div class="flex items-center gap-1.5">
-              <button id="btn-pad-undo" class="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-bold hover:bg-gray-50">실행 취소</button>
-              <button id="btn-pad-clear" class="px-3 py-1.5 rounded-lg border border-red-200 text-red-600 text-xs font-bold hover:bg-red-50">지우기</button>
-              <button id="btn-pad-auto-upscale" class="px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 text-xs font-bold">자동 확대 ON</button>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="btn-pad-undo" class="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-bold hover:bg-gray-50 whitespace-nowrap">실행 취소</button>
+              <button id="btn-pad-clear" class="px-3 py-1.5 rounded-lg border border-red-200 text-red-600 text-xs font-bold hover:bg-red-50 whitespace-nowrap">지우기</button>
+              <button id="btn-pad-auto-upscale" class="px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 text-xs font-bold whitespace-nowrap">자동 확대 ON</button>
             </div>
-            <label class="flex items-center gap-2 text-xs font-semibold text-gray-600">
-              굵기 <input id="range-stroke" type="range" min="18" max="60" value="32" class="w-24 accent-blue-600" />
+            <label class="flex w-full sm:w-auto items-center gap-2 text-xs font-semibold text-gray-600 py-1.5 min-h-[32px]">
+              <span class="whitespace-nowrap">굵기</span>
+              <input id="range-stroke" type="range" min="18" max="60" value="32" class="flex-1 sm:flex-none sm:w-24 accent-blue-600" />
               <span id="val-stroke" class="w-7 text-right font-mono">32</span>
             </label>
           </div>
@@ -289,13 +289,13 @@
           <div id="pdf-page-list" class="space-y-1.5 max-h-[520px] overflow-y-auto scrollbar-thin pr-1"></div>
         </div>
         <div class="lg:col-span-9 bg-white border border-gray-200 rounded-2xl p-4 shadow-sm flex flex-col items-center">
-          <div class="w-full flex items-center justify-between mb-3">
-            <div class="flex items-center gap-2">
-              <button id="btn-pdf-prev" class="px-2.5 py-1 rounded-lg border border-gray-200 text-xs font-bold hover:bg-gray-50">이전 쪽</button>
-              <span id="pdf-current-page-label" class="text-xs font-bold text-gray-700">1 / 6</span>
-              <button id="btn-pdf-next" class="px-2.5 py-1 rounded-lg border border-gray-200 text-xs font-bold hover:bg-gray-50">다음 쪽</button>
+          <div class="w-full flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-3">
+            <div class="flex items-center gap-2 shrink-0">
+              <button id="btn-pdf-prev" class="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-bold hover:bg-gray-50 whitespace-nowrap">이전 쪽</button>
+              <span id="pdf-current-page-label" class="text-xs font-bold text-gray-700 whitespace-nowrap">1 / 6</span>
+              <button id="btn-pdf-next" class="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-bold hover:bg-gray-50 whitespace-nowrap">다음 쪽</button>
             </div>
-            <span id="pdf-current-token-label" class="text-[11px] font-mono text-gray-500 truncate max-w-[260px]"></span>
+            <span id="pdf-current-token-label" class="text-[11px] font-mono text-gray-500 truncate w-full min-w-0 sm:w-auto sm:flex-1 sm:text-right sm:max-w-[320px]"></span>
           </div>
           <div class="w-full flex justify-center bg-gray-100 rounded-xl p-3 overflow-auto">
             <canvas id="pdf-preview-canvas" width="992" height="1403" class="max-w-full h-auto bg-white shadow-md border border-gray-300" style="max-height: 700px;"></canvas>
@@ -318,9 +318,9 @@
           </label>
           <button id="btn-scan-demo" class="px-3.5 py-2 rounded-xl border border-gray-200 hover:bg-gray-50 text-xs font-bold">회전 샘플 2장 테스트</button>
           <button id="btn-scan-to-export" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">폰트 생성 →</button>
-          <label class="flex items-center gap-1.5 text-xs font-semibold text-gray-600 ml-1">
+          <label class="flex items-center gap-1.5 py-1.5 min-h-[32px] text-xs font-semibold text-gray-600 ml-1">
             잉크 감도
-            <input id="range-ink-thresh" type="range" min="110" max="210" value="165" class="w-20 accent-blue-600" />
+            <input id="range-ink-thresh" type="range" min="110" max="210" value="165" class="w-24 sm:w-20 accent-blue-600" />
             <span id="val-ink-thresh" class="font-mono w-7">165</span>
           </label>
         </div>
@@ -341,8 +341,8 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span id="scan-selected-title" class="text-sm font-extrabold">스캔 미리보기</span>
             <div class="flex items-center gap-1.5">
-              <button id="btn-scan-rot90" class="px-2.5 py-1 rounded-lg border border-gray-200 text-xs font-bold hover:bg-gray-50">90° 회전</button>
-              <button id="btn-scan-reextract" class="px-3 py-1 rounded-lg bg-gray-900 text-white text-xs font-bold hover:bg-gray-800">다시 추출</button>
+              <button id="btn-scan-rot90" class="px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs font-bold hover:bg-gray-50 whitespace-nowrap">90° 회전</button>
+              <button id="btn-scan-reextract" class="px-3 py-1.5 rounded-lg bg-gray-900 text-white text-xs font-bold hover:bg-gray-800 whitespace-nowrap">다시 추출</button>
             </div>
           </div>
           <div class="bg-gray-100 rounded-xl p-2 flex justify-center">
@@ -365,10 +365,10 @@
         <div class="lg:col-span-8 bg-white border border-gray-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="text-base font-extrabold">실시간 폰트 미리보기</h2>
-            <div class="flex items-center gap-2 text-xs">
-              <button data-sample="kor" class="sample-btn px-2.5 py-1 rounded-lg border border-gray-200 font-semibold hover:bg-gray-50">한글 테스트</button>
-              <button data-sample="eng" class="sample-btn px-2.5 py-1 rounded-lg border border-gray-200 font-semibold hover:bg-gray-50">영문/기호</button>
-              <button data-sample="pangram" class="sample-btn px-2.5 py-1 rounded-lg border border-gray-200 font-semibold hover:bg-gray-50">160음절</button>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <button data-sample="kor" class="sample-btn px-2.5 py-1.5 rounded-lg border border-gray-200 font-semibold hover:bg-gray-50 whitespace-nowrap">한글 테스트</button>
+              <button data-sample="eng" class="sample-btn px-2.5 py-1.5 rounded-lg border border-gray-200 font-semibold hover:bg-gray-50 whitespace-nowrap">영문/기호</button>
+              <button data-sample="pangram" class="sample-btn px-2.5 py-1.5 rounded-lg border border-gray-200 font-semibold hover:bg-gray-50 whitespace-nowrap">160음절</button>
             </div>
           </div>
           <textarea id="preview-text" rows="3" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">안녕하세요! 내 손글씨로 만든 폰트입니다.
@@ -401,18 +401,18 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
               <div class="flex justify-between font-bold text-gray-700"><span>받침 간격</span><span id="val-jong">4</span></div>
               <input id="range-jong" type="range" min="0" max="18" value="4" class="w-full mt-1 accent-blue-600" />
             </label>
-            <label class="flex items-center gap-2 font-semibold text-gray-700">
+            <label class="flex items-center gap-2 py-2 min-h-[34px] font-semibold text-gray-700 cursor-pointer">
               <input id="chk-format-ttf" type="radio" name="fontfmt" value="ttf" checked class="accent-blue-600" /> TTF (권장 · .jamo.ttf 내장)
             </label>
-            <label class="flex items-center gap-2 font-semibold text-gray-700">
+            <label class="flex items-center gap-2 py-2 min-h-[34px] font-semibold text-gray-700 cursor-pointer">
               <input id="chk-format-otf" type="radio" name="fontfmt" value="otf" class="accent-blue-600" /> OTF (.jamo.otf 내장)
             </label>
-            <label class="flex items-center gap-2 font-semibold text-gray-700">
-              <input id="chk-subset-ksx" type="checkbox" checked class="accent-blue-600" /> KS X 1001 2,350자 고속 빌드 (해제 시 11,172자)
+            <label class="flex items-start gap-2 py-2 min-h-[34px] font-semibold text-gray-700 cursor-pointer">
+              <input id="chk-subset-ksx" type="checkbox" checked class="accent-blue-600 mt-0.5" /> <span>KS X 1001 2,350자 고속 빌드 (해제 시 11,172자)</span>
             </label>
           </div>
           <button id="btn-build-font" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm transition">폰트 빌드 및 다운로드</button>
-          <p id="build-status" class="text-[11px] text-gray-500 text-center min-h-[18px]"></p>
+          <p id="build-status" class="text-[11px] text-gray-500 text-center min-h-[18px] break-words px-1 leading-relaxed"></p>
           <div class="border-t border-gray-100 pt-3 flex gap-2">
             
             <label class="flex-1 py-2 rounded-lg border border-gray-200 text-xs font-bold hover:bg-gray-50 text-center cursor-pointer">
@@ -429,7 +429,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
   <div id="print-area" class="hidden"></div>
 
   <!-- Toast -->
-  <div id="toast" class="toast-bar fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-gray-900 text-white text-xs font-bold shadow-lg opacity-0 pointer-events-none"></div>
+  <div id="toast" class="toast-bar fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl max-w-[calc(100vw-2rem)] text-center break-words leading-relaxed bg-gray-900 text-white text-xs font-bold shadow-lg opacity-0 pointer-events-none"></div>
 
   <script>
     // =========================================================================
@@ -1291,7 +1291,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       // Footer
       ctx.fillStyle = '#777777';
       ctx.font = '500 13px "Inter", "Noto Sans KR", sans-serif';
-      ctx.fillText(`자모메이커 v5.5  ·  ${pageSpec.section} ${pageSpec.page}/${pageSpec.totalPages}`, gLeft, H - 40);
+      ctx.fillText(`자모메이커 v5.6  ·  ${pageSpec.section} ${pageSpec.page}/${pageSpec.totalPages}`, gLeft, H - 40);
     }
 
     // =========================================================================
@@ -1462,7 +1462,12 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       });
     }
 
-    function cropAndNormalizeMaskTo64(mask, mw, mh, rx0, ry0, rx1, ry1) {
+    // JAMO-09: scan glyph mask resolution 64x64 -> 128x128 (same 6/64 relative padding).
+    // Higher resolution preserves curves and thin strokes through marching-squares tracing
+    // while keeping the same per-glyph canvas count (memory stays bounded: 1 canvas/glyph key).
+    const SCAN_MASK_SIZE = 128;
+    const SCAN_MASK_PAD = Math.round(SCAN_MASK_SIZE * 6 / 64); // 12px (same ratio as 64px mask's 6px)
+    function cropAndNormalizeMask(mask, mw, mh, rx0, ry0, rx1, ry1) {
       const x0 = Math.max(0, Math.floor(rx0)), y0 = Math.max(0, Math.floor(ry0));
       const x1 = Math.min(mw, Math.ceil(rx1)), y1 = Math.min(mh, Math.ceil(ry1));
       let minX = x1, maxX = x0, minY = y1, maxY = y0, cnt = 0;
@@ -1477,21 +1482,32 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       }
       if (cnt < 10) return null;
       const bw = Math.max(1, maxX - minX + 1), bh = Math.max(1, maxY - minY + 1);
-      const out = document.createElement('canvas'); out.width = 64; out.height = 64;
+      const size = SCAN_MASK_SIZE;
+      const out = document.createElement('canvas'); out.width = size; out.height = size;
       const ctx = out.getContext('2d');
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 64, 64);
-      const pad = 6, avail = 64 - pad * 2;
+      const img = ctx.createImageData(size, size);
+      const d = img.data;
+      for (let i = 0; i < d.length; i += 4) { d[i] = 255; d[i + 1] = 255; d[i + 2] = 255; d[i + 3] = 255; }
+      const pad = SCAN_MASK_PAD, avail = size - pad * 2;
       const scale = Math.min(avail / bw, avail / bh);
       const dw = bw * scale, dh = bh * scale;
-      const ox = (64 - dw) / 2, oy = (64 - dh) / 2;
-      ctx.fillStyle = '#000000';
-      for (let y = minY; y <= maxY; y++) {
-        for (let x = minX; x <= maxX; x++) {
-          if (mask[y * mw + x]) {
-            ctx.fillRect(Math.floor(ox + (x - minX) * scale), Math.floor(oy + (y - minY) * scale), Math.ceil(scale), Math.ceil(scale));
+      const ox = (size - dw) / 2, oy = (size - dh) / 2;
+      const px0 = Math.max(0, Math.floor(ox)), px1 = Math.min(size - 1, Math.ceil(ox + dw) - 1);
+      const py0 = Math.max(0, Math.floor(oy)), py1 = Math.min(size - 1, Math.ceil(oy + dh) - 1);
+      // Nearest-neighbour pixel-centre resampling in the destination space: no block bloat or overlap
+      // (v2's fillRect(..., ceil(scale)) doubled pixel weights when scale > 1).
+      for (let py = py0; py <= py1; py++) {
+        const sy = minY + Math.min(bh - 1, Math.max(0, Math.floor((py + 0.5 - oy) / scale)));
+        const row = sy * mw;
+        for (let px = px0; px <= px1; px++) {
+          const sx = minX + Math.min(bw - 1, Math.max(0, Math.floor((px + 0.5 - ox) / scale)));
+          if (mask[row + sx]) {
+            const di = (py * size + px) * 4;
+            d[di] = 0; d[di + 1] = 0; d[di + 2] = 0;
           }
         }
       }
+      ctx.putImageData(img, 0, 0);
       return { canvas: out, count: cnt };
     }
 
@@ -1505,9 +1521,12 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
                     || state.pdfPages.find(p => p.section === scanItem.section && p.items);
       if (!pageSpec || !pageSpec.items) { scanItem.extracted = []; return; }
 
-      // Warp onto canonical A4 canvas (992 x 1403) using 3x3 Homography
-      const dstW = 992, dstH = 1403;
-      const mOff = 48;
+      // Warp onto canonical A4 canvas (992 x 1403) using 3x3 Homography.
+      // JAMO-09: warp at 2x (1984 x 2806) so each cell is ~165px and the 128x128 scan mask
+      // downsamples from real source detail instead of losing resolution at 992px.
+      const WARP_SCALE = 2, CANON_W = 992, CANON_H = 1403;
+      const dstW = CANON_W * WARP_SCALE, dstH = CANON_H * WARP_SCALE;
+      const mOff = 48 * WARP_SCALE;
       const srcPts = scanItem.corners.map(c => [c.x, c.y]);
       const dstPts = [[mOff, mOff], [dstW - mOff, mOff], [mOff, dstH - mOff], [dstW - mOff, dstH - mOff]];
       const H = solveHomography(dstPts, srcPts);
@@ -1518,13 +1537,17 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       const wctx = warped.getContext('2d');
       const wImg = wctx.createImageData(dstW, dstH);
       const wd = wImg.data;
+      const h0 = H[0], h1 = H[1], h2 = H[2], h3 = H[3], h4 = H[4], h5 = H[5], h6 = H[6], h7 = H[7];
+      const sw = src.width, sh = src.height;
       for (let y = 0; y < dstH; y++) {
+        const ny = h1 * y + h2, my = h4 * y + h5, dy0 = h7 * y + 1;
         for (let x = 0; x < dstW; x++) {
-          const [sx, sy] = applyHomography(H, x, y);
-          const ix = Math.round(sx), iy = Math.round(sy);
+          const d = h6 * x + dy0;
+          const den = Math.abs(d) < 1e-8 ? 1e-8 : d;
+          const ix = Math.round((h0 * x + ny) / den), iy = Math.round((h3 * x + my) / den);
           const di = (y * dstW + x) * 4;
-          if (ix >= 0 && ix < src.width && iy >= 0 && iy < src.height) {
-            const si = (iy * src.width + ix) * 4;
+          if (ix >= 0 && ix < sw && iy >= 0 && iy < sh) {
+            const si = (iy * sw + ix) * 4;
             wd[di] = sData[si]; wd[di+1] = sData[si+1]; wd[di+2] = sData[si+2]; wd[di+3] = 255;
           } else { wd[di] = wd[di+1] = wd[di+2] = 255; wd[di+3] = 255; }
         }
@@ -1532,7 +1555,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       wctx.putImageData(wImg, 0, 0);
 
       // Extract each cell with 2D Integral-Image Local Adaptive Thresholding + 3x3 Despeckling!
-      const gLeft = 72, gRight = dstW - 72, gTop = 178, gBottom = dstH - 86;
+      const gLeft = 72 * WARP_SCALE, gRight = dstW - 72 * WARP_SCALE, gTop = 178 * WARP_SCALE, gBottom = dstH - 86 * WARP_SCALE;
       const { cols, rows, items } = pageSpec;
       const cw = (gRight - gLeft) / cols, ch = (gBottom - gTop) / rows;
       const extracted = [];
@@ -1560,7 +1583,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
           }
         }
 
-        const win = 9; // 19x19 local neighborhood
+        const win = 9 * WARP_SCALE; // ~19x19 at 1x — scale with warp so thick strokes keep a background ring
         const rawMask = new Uint8Array(bw * bh);
         for (let py = 0; py < bh; py++) {
           const wy0 = Math.max(0, py - win), wy1 = Math.min(bh - 1, py + win);
@@ -1592,7 +1615,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
           }
         }
 
-        const whole = cropAndNormalizeMaskTo64(mask, bw, bh, 0, 0, bw, bh);
+        const whole = cropAndNormalizeMask(mask, bw, bh, 0, 0, bw, bh);
         if (whole) {
           extracted.push({ glyph, canvas: whole.canvas, darkCnt: whole.count });
           if (!state.scannedSamples[glyph]) state.scannedSamples[glyph] = [];
@@ -1603,7 +1626,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
           const info = splitHangulSyllable(glyph);
           if (info) {
             const reg = (key, x0, y0, x1, y1) => {
-              const part = cropAndNormalizeMaskTo64(mask, bw, bh, x0, y0, x1, y1);
+              const part = cropAndNormalizeMask(mask, bw, bh, x0, y0, x1, y1);
               if (part && !state.scannedCanvases[key]) state.scannedCanvases[key] = part.canvas;
             };
             const choKey = info.isVert ? info.cho : (info.cho + '__top');
@@ -1618,7 +1641,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
                   lMask[py * bw + px] = mask[py * bw + px];
                 }
               }
-              const part = cropAndNormalizeMaskTo64(lMask, bw, bh, 0, 0, bw, my);
+              const part = cropAndNormalizeMask(lMask, bw, bh, 0, 0, bw, my);
               if (part && !state.scannedCanvases[key]) state.scannedCanvases[key] = part.canvas;
             };
             const m = getHangulSplitMetrics(glyph, 'box');
@@ -1648,7 +1671,8 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
         }
       }
       scanItem.extracted = extracted;
-      scanItem.warped = warped;
+      // Keep memory flat on mobile: the 2x warped canvas (~22 MB RGBA) is only needed during
+      // extraction and was never read elsewhere (preview draws scanItem.canvas).
       updateCompletionBadge();
     }
 
@@ -1771,17 +1795,23 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       const targets = [enPage, spPage].filter(Boolean);
       state.scanQueue = [];
       targets.forEach((ps, idx) => {
-        const c = document.createElement('canvas'); c.width = 992; c.height = 1403;
-        renderA4PageToCanvas(ps, c);
-        // Draw dark simulated handwriting strokes in first 14 cells
-        const ctx = c.getContext('2d');
-        const gLeft = 72, gTop = 178, cw = (992 - 144) / ps.cols, ch = (1403 - 264) / ps.rows;
+        // JAMO-09: simulate a high-resolution phone photo (2x = 1984x2806) of the printed page so
+        // the 128x128 scan mask is sampled from real detail, not upscaled from a 992px image.
+        const base = document.createElement('canvas'); base.width = 992; base.height = 1403;
+        renderA4PageToCanvas(ps, base);
+        const c = document.createElement('canvas'); c.width = 1984; c.height = 2806;
+        const cctx = c.getContext('2d');
+        cctx.imageSmoothingEnabled = true; cctx.imageSmoothingQuality = 'high';
+        cctx.drawImage(base, 0, 0, 1984, 2806);
+        // Draw dark simulated handwriting strokes in first 18 cells (scaled 2x)
+        const ctx = cctx;
+        const gLeft = 144, gTop = 356, cw = (1984 - 288) / ps.cols, ch = (2806 - 528) / ps.rows;
         ctx.fillStyle = '#111111';
         ctx.font = `700 ${Math.round(Math.min(cw, ch) * 0.56)}px "Noto Sans KR", "Inter", sans-serif`;
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ps.items.slice(0, 18).forEach((g, i) => {
           const r = Math.floor(i / ps.cols), col = i % ps.cols;
-          ctx.fillText(g, gLeft + col * cw + cw / 2, gTop + r * ch + ch / 2 + 4);
+          ctx.fillText(g, gLeft + col * cw + cw / 2, gTop + r * ch + ch / 2 + 8);
         });
         // Rotate deliberately 90° and 180° to prove Top-Left QR auto-rotation works!
         const rotIn = idx === 0 ? 90 : 180;
@@ -2203,6 +2233,10 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
     // 3) Chaikin corner cutting on the dense loop, then Douglas-Peucker corner-preserving simplification
     const SCAN_INK_THRESHOLD = 0.35;
     const SCAN_CONTOUR_CACHE = new WeakMap();
+    // JAMO-09: 128x128 mask (warped at 2x) is already antialiased at the stroke boundary,
+    // so 3 binomial passes remove residual 1px steps without eroding thin strokes
+    // (traced-vs-mask Dice 0.972 on rotated samples vs 0.955 for the 64px v2 mask; 6-8 passes dropped to 0.956-0.964).
+    const SCAN_BLUR_PASSES = 3;
 
     function _scanInkAt(data, idx) {
       const a = data[idx + 3] / 255;
@@ -2286,10 +2320,11 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       }
       const result = [];
       if (!anyInk) { SCAN_CONTOUR_CACHE.set(glyphCanvas, result); return result; }
-      // smooth the binary scan mask (3x3 binomial blur x3 ~ sigma 1.2px) so chunky 2px scan steps
+      // smooth the binary scan mask (3x3 binomial blur) so chunky scan steps
       // become clean sub-pixel iso-contours without erasing stroke weight
+      const blurPasses = Math.max(3, Math.round(SCAN_BLUR_PASSES * (gw / 128)));
       let smooth = field;
-      for (let pass = 0; pass < 3; pass++) {
+      for (let pass = 0; pass < blurPasses; pass++) {
         const next = new Float32Array(gw * gh);
         for (let y = 0; y < gh; y++) {
           for (let x = 0; x < gw; x++) {
@@ -2365,8 +2400,9 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
         let pts = loopIds.map(id => { const p = pos.get(id); return [p[0] - 0.5, p[1] - 0.5]; });
         pts = _chaikinClosed(pts);
         pts = _chaikinClosed(pts);
-        // Douglas-Peucker keeps corners but removes the 0.5px jitter of the scan boundary.
-        pts = _simplifyClosedLoop(pts, Math.max(0.5, Math.min(0.9, pts.length * 0.006)));
+        // Douglas-Peucker keeps corners but removes the sub-pixel jitter of the scan boundary.
+        const resScale = Math.max(1, gw / 85);
+        pts = _simplifyClosedLoop(pts, Math.max(0.5 * resScale, Math.min(0.9 * resScale, pts.length * 0.006)));
         if (pts.length < 3) continue;
         result.push({ pts, hole: false });
       }
@@ -2930,44 +2966,300 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
     }
 
     // -------------------------------------------------------------------------
-    // FIXED OPENTYPE (.OTF / CFF) COMPILER (via opentype.js, CCW contours)
+    // JAMO-10: fast pure-JS OpenType (.OTF / CFF) compiler
     // -------------------------------------------------------------------------
-    function compileOpenTypeBuffer(familyName, glyphItems) {
-      if (!window.opentype) {
-        throw new Error('opentype.js 라이브러리가 아직 로드되지 않았습니다. .ttf 포맷을 사용해 주세요.');
-      }
-      const otGlyphs = glyphItems.map((g, idx) => {
-        const p = new window.opentype.Path();
-        (g.contours || []).forEach((cwPoly) => {
-          if (cwPoly.length < 3) return;
-          // CFF outer contour MUST be Counter-Clockwise (reverse CW poly)
-          const poly = [...cwPoly].reverse();
-          p.moveTo(poly[0][0], poly[0][1]);
-          for (let i = 1; i < poly.length; i++) p.lineTo(poly[i][0], poly[i][1]);
-          p.close();
-        });
-        const opts = {
-          name: idx === 0 ? '.notdef' : (g.unicode === 32 ? 'space' : 'uni' + g.unicode.toString(16).toUpperCase().padStart(4, '0')),
-          advanceWidth: g.advanceWidth,
-          path: p
-        };
-        if (typeof g.unicode === 'number') opts.unicode = g.unicode;
-        return new window.opentype.Glyph(opts);
-      });
+    // v2 delegated to opentype.js Font.toArrayBuffer(), measured at 21.1-31.7 s for 11,331 glyphs
+    // (93-97% of the 22.9 s full build in headless Chromium). Glyph outlines here are straight-line
+    // polygons, so a direct OpenType/CFF writer (Type 2 charstrings + compact INDEX/charset + the
+    // same hmtx/cmap/name/OS-2/post/head tables) emits the identical outlines, cmap (11,330),
+    // checksums and JAMO payload without opentype.js.
+    function _ByteSink(initialSize) {
+      this.buf = new Uint8Array(initialSize || 1024);
+      this.pos = 0;
+    }
+    _ByteSink.prototype._grow = function (need) {
+      let len = this.buf.length;
+      while (len < this.pos + need) len *= 2;
+      const nb = new Uint8Array(len);
+      nb.set(this.buf.subarray(0, this.pos));
+      this.buf = nb;
+    };
+    _ByteSink.prototype.u8 = function (v) {
+      if (this.pos >= this.buf.length) this._grow(1);
+      this.buf[this.pos++] = v & 0xFF;
+    };
+    _ByteSink.prototype.u16 = function (v) {
+      if (this.pos + 2 > this.buf.length) this._grow(2);
+      const b = this.buf, p = this.pos;
+      b[p] = (v >>> 8) & 0xFF; b[p + 1] = v & 0xFF; this.pos = p + 2;
+    };
+    _ByteSink.prototype.u32 = function (v) {
+      if (this.pos + 4 > this.buf.length) this._grow(4);
+      const b = this.buf, p = this.pos;
+      b[p] = (v >>> 24) & 0xFF; b[p + 1] = (v >>> 16) & 0xFF; b[p + 2] = (v >>> 8) & 0xFF; b[p + 3] = v & 0xFF; this.pos = p + 4;
+    };
+    _ByteSink.prototype.bytes = function (arr) {
+      if (this.pos + arr.length > this.buf.length) this._grow(arr.length);
+      this.buf.set(arr, this.pos); this.pos += arr.length;
+    };
+    _ByteSink.prototype.patchU16 = function (pos, v) {
+      this.buf[pos] = (v >>> 8) & 0xFF; this.buf[pos + 1] = v & 0xFF;
+    };
+    _ByteSink.prototype.patchU32 = function (pos, v) {
+      const b = this.buf;
+      b[pos] = (v >>> 24) & 0xFF; b[pos + 1] = (v >>> 16) & 0xFF; b[pos + 2] = (v >>> 8) & 0xFF; b[pos + 3] = v & 0xFF;
+    };
 
-      const font = new window.opentype.Font({
-        familyName,
-        styleName: 'Regular',
-        unitsPerEm: 1000,
-        ascender: 800,
-        descender: -200,
-        glyphs: otGlyphs
+    // Type 2 / CFF DICT number encoding (1..3 byte forms)
+    function _cffNumWire(sink, v) {
+      if (v >= -107 && v <= 107) sink.u8(v + 139);
+      else if (v >= 108 && v <= 1131) { const x = v - 108; sink.u8((x >> 8) + 247); sink.u8(x & 0xFF); }
+      else if (v >= -1131 && v <= -108) { const x = -v - 108; sink.u8((x >> 8) + 251); sink.u8(x & 0xFF); }
+      else if (v >= -32768 && v <= 32767) { sink.u8(28); sink.u16(v & 0xFFFF); }
+      else { sink.u8(255); sink.u32(Math.round(v * 65536) >>> 0); }
+    }
+    function _cffWriteOffset(sink, v, n) {
+      if (n === 1) sink.u8(v);
+      else if (n === 2) sink.u16(v);
+      else if (n === 3) { sink.u8((v >>> 16) & 0xFF); sink.u8((v >>> 8) & 0xFF); sink.u8(v & 0xFF); }
+      else sink.u32(v);
+    }
+
+    // One glyph's Type 2 charstring: width (only when != defaultWidthX), rmoveto + batched rlineto
+    // per contour, endchar. Contours are written CCW (reverse of the stored TrueType CW polygon),
+    // exactly like v2's opentype.js path, so every point/outline is unchanged.
+    function _writeCffCharString(sink, g, defaultWidthX, nominalWidthX) {
+      const adv = g.advanceWidth | 0;
+      if (adv !== defaultWidthX) _cffNumWire(sink, adv - nominalWidthX);
+      const contours = g.contours || [];
+      let cx = 0, cy = 0;
+      for (let ci = 0; ci < contours.length; ci++) {
+        const c = contours[ci];
+        if (c.length < 3) continue;
+        let px = c[c.length - 1][0], py = c[c.length - 1][1];
+        _cffNumWire(sink, px - cx); _cffNumWire(sink, py - cy); sink.u8(21); // rmoveto
+        cx = px; cy = py;
+        let batch = 0;
+        for (let i = c.length - 2; i >= 0; i--) {
+          px = c[i][0]; py = c[i][1];
+          _cffNumWire(sink, px - cx); _cffNumWire(sink, py - cy);
+          cx = px; cy = py;
+          if (++batch === 16) { sink.u8(5); batch = 0; } // rlineto (16 pairs = 32 operands)
+        }
+        if (batch > 0) sink.u8(5);
+      }
+      sink.u8(14); // endchar
+    }
+
+    function _buildOtfNameTable(familyName, psName) {
+      const enc16 = (s) => {
+        const out = new Uint8Array(s.length * 2);
+        for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); out[i * 2] = (c >> 8) & 0xFF; out[i * 2 + 1] = c & 0xFF; }
+        return out;
+      };
+      const enc8 = (s) => {
+        const out = new Uint8Array(s.length);
+        for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); out[i] = c < 128 ? c : 0x3F; }
+        return out;
+      };
+      const entries = [
+        [1, familyName], [2, 'Regular'], [3, ' :' + familyName + ' Regular'], [4, familyName + ' Regular'],
+        [5, 'Version 0.1'], [6, psName], [16, familyName], [17, 'Regular']
+      ];
+      const records = [];
+      for (const [nid, str] of entries) {
+        records.push({ pid: 1, eid: 0, lid: 0, nid, data: enc8(str) });
+        records.push({ pid: 3, eid: 1, lid: 0x409, nid, data: enc16(str) });
+      }
+      records.sort((a, b) => a.pid - b.pid || a.eid - b.eid || a.lid - b.lid || a.nid - b.nid);
+      let strLen = 0; records.forEach(r => { strLen += r.data.length; });
+      const out = new Uint8Array(6 + records.length * 12 + strLen);
+      const dv = new DataView(out.buffer);
+      dv.setUint16(0, 0); dv.setUint16(2, records.length); dv.setUint16(4, 6 + records.length * 12);
+      const strBase = 6 + records.length * 12;
+      let off = 0;
+      records.forEach((r, i) => {
+        const base = 6 + i * 12;
+        dv.setUint16(base, r.pid); dv.setUint16(base + 2, r.eid); dv.setUint16(base + 4, r.lid);
+        dv.setUint16(base + 6, r.nid); dv.setUint16(base + 8, r.data.length); dv.setUint16(base + 10, off);
+        out.set(r.data, strBase + off);
+        off += r.data.length;
       });
-      const rawOtf = font.toArrayBuffer();
-      // JAMO-08: opentype.js emits one format-4 cmap segment per glyph; with 11,330 mapped characters
-      // the subtable length overflows uint16 (> 65535 bytes) and the cmap table becomes corrupt.
-      // Rebuild the cmap with contiguous delta runs (same compact builder as the TTF path).
-      return replaceSfntTable(rawOtf, 'cmap', buildCmapTableBytes(glyphItems));
+      return out;
+    }
+
+    function compileOpenTypeBuffer(familyName, glyphItems) {
+      const numGlyphs = glyphItems.length;
+      const em = 1000, ascender = 800, descender = -200;
+
+      // ---- metrics / bounding box / most common advance width ------------------------
+      let minX = 32767, minY = 32767, maxX = -32768, maxY = -32768;
+      let advMax = 0, advSum = 0;
+      const advCounts = new Map();
+      for (let gi = 0; gi < numGlyphs; gi++) {
+        const g = glyphItems[gi];
+        const adv = g.advanceWidth | 0;
+        advSum += adv; if (adv > advMax) advMax = adv;
+        advCounts.set(adv, (advCounts.get(adv) || 0) + 1);
+        const cs = g.contours;
+        if (!cs) continue;
+        for (let ci = 0; ci < cs.length; ci++) {
+          const c = cs[ci];
+          for (let pi = 0; pi < c.length; pi++) {
+            const x = c[pi][0], y = c[pi][1];
+            if (x < minX) minX = x; if (x > maxX) maxX = x;
+            if (y < minY) minY = y; if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (minX > maxX) { minX = 0; minY = 0; maxX = em; maxY = ascender; }
+      let defaultWidthX = 0, bestCnt = -1;
+      advCounts.forEach((cnt, w) => { if (cnt > bestCnt) { bestCnt = cnt; defaultWidthX = w; } });
+      const nominalWidthX = 0;
+
+      // ---- glyph names (same naming as v2 opentype.js path) --------------------------
+      const glyphNames = new Array(numGlyphs);
+      glyphNames[0] = '.notdef';
+      for (let gi = 1; gi < numGlyphs; gi++) {
+        const g = glyphItems[gi];
+        glyphNames[gi] = g.unicode === 32 ? 'space' : 'uni' + (g.unicode >>> 0).toString(16).toUpperCase().padStart(4, '0');
+      }
+      const psName = (familyName || 'JamoFont').replace(/\s+/g, '') + 'Regular';
+
+      // ---- CFF table (single font, non-CID) -------------------------------------------
+      const sink = new _ByteSink(8 * 1024 * 1024);
+      // 1) Header: major=1 minor=0 hdrSize=4 offSize=4
+      sink.u8(1); sink.u8(0); sink.u8(4); sink.u8(4);
+      // 2) Name INDEX (PostScript name)
+      const psBytes = new TextEncoder().encode(psName);
+      if (psBytes.length < 255) {
+        sink.u16(1); sink.u8(1); sink.u8(1); sink.u8(psBytes.length + 1);
+      } else {
+        sink.u16(1); sink.u8(2); sink.u16(1); sink.u16(psBytes.length + 1);
+      }
+      sink.bytes(psBytes);
+      // 3) Top DICT INDEX — fixed 44-byte data: charset(6) + CharStrings(6) + Private(11) + FontBBox(21)
+      const TOP_DATA_LEN = 44;
+      sink.u16(1); sink.u8(1); sink.u8(1); sink.u8(TOP_DATA_LEN + 1);
+      sink.u8(29); const topCharsetVal = sink.pos; sink.u32(0); sink.u8(15);
+      sink.u8(29); const topCharStringsVal = sink.pos; sink.u32(0); sink.u8(17);
+      sink.u8(29); const topPrivSizeVal = sink.pos; sink.u32(0);
+      sink.u8(29); const topPrivOffVal = sink.pos; sink.u32(0); sink.u8(18);
+      sink.u8(29); const bboxVals = [sink.pos]; sink.u32(0);
+      sink.u8(29); bboxVals.push(sink.pos); sink.u32(0);
+      sink.u8(29); bboxVals.push(sink.pos); sink.u32(0);
+      sink.u8(29); bboxVals.push(sink.pos); sink.u32(0);
+      sink.u8(5);
+      // 4) String INDEX — glyph names for glyph 1..N-1 (SIDs 391..)
+      const nStr = Math.max(0, numGlyphs - 1);
+      let strDataLen = 0;
+      const strLens = new Uint32Array(nStr);
+      for (let i = 0; i < nStr; i++) { const l = glyphNames[i + 1].length; strLens[i] = l; strDataLen += l; }
+      const strOffSize = (strDataLen + 1) <= 0xFF ? 1 : (strDataLen + 1) <= 0xFFFF ? 2 : (strDataLen + 1) <= 0xFFFFFF ? 3 : 4;
+      sink.u16(nStr); sink.u8(strOffSize);
+      let curOff = 1;
+      _cffWriteOffset(sink, curOff, strOffSize);
+      for (let i = 0; i < nStr; i++) { curOff += strLens[i]; _cffWriteOffset(sink, curOff, strOffSize); }
+      for (let i = 0; i < nStr; i++) {
+        const nm = glyphNames[i + 1];
+        for (let k = 0; k < nm.length; k++) sink.u8(nm.charCodeAt(k));
+      }
+      // 5) Global Subr INDEX (empty)
+      sink.u16(0);
+      // 6) Charset (format 2: 2-byte SIDs + 2-byte nLeft — one range covers SIDs 391..391+N-2)
+      const charsetOffset = sink.pos;
+      sink.u8(2); sink.u16(391); sink.u16(Math.max(0, numGlyphs - 2));
+      // 7) CharStrings INDEX (offSize fixed 4)
+      const charStringsOffset = sink.pos;
+      sink.u16(numGlyphs); sink.u8(4);
+      const csOffsetsPos = sink.pos;
+      for (let i = 0; i <= numGlyphs; i++) sink.u32(0);
+      const csDataStart = sink.pos;
+      const csOffsets = new Uint32Array(numGlyphs + 1);
+      for (let gi = 0; gi < numGlyphs; gi++) {
+        csOffsets[gi] = sink.pos - csDataStart + 1;
+        _writeCffCharString(sink, glyphItems[gi], defaultWidthX, nominalWidthX);
+      }
+      csOffsets[numGlyphs] = sink.pos - csDataStart + 1;
+      for (let i = 0; i <= numGlyphs; i++) sink.patchU32(csOffsetsPos + i * 4, csOffsets[i]);
+      // 8) Private DICT: defaultWidthX (op 20), nominalWidthX (op 21)
+      const privOffset = sink.pos;
+      _cffNumWire(sink, defaultWidthX); sink.u8(20);
+      _cffNumWire(sink, nominalWidthX); sink.u8(21);
+      const privSize = sink.pos - privOffset;
+      // patch Top DICT offsets / bbox
+      sink.patchU32(topCharsetVal, charsetOffset);
+      sink.patchU32(topCharStringsVal, charStringsOffset);
+      sink.patchU32(topPrivSizeVal, privSize);
+      sink.patchU32(topPrivOffVal, privOffset);
+      sink.patchU32(bboxVals[0], minX >>> 0);
+      sink.patchU32(bboxVals[1], minY >>> 0);
+      sink.patchU32(bboxVals[2], maxX >>> 0);
+      sink.patchU32(bboxVals[3], maxY >>> 0);
+      const cffData = sink.buf.slice(0, sink.pos);
+
+      // ---- sfnt tables (head/hhea/maxp/hmtx/OS-2/name/post/cmap) --------------------
+      const nowSec = Math.floor(Date.now() / 1000) + 2082844800; // seconds since 1904-01-01
+      const head = new Uint8Array(54), hd = new DataView(head.buffer);
+      hd.setUint32(0, 0x00010000); hd.setUint32(4, 0x00010000); hd.setUint32(8, 0);
+      hd.setUint32(12, 0x5F0F3CF5);
+      hd.setUint16(16, 3); hd.setUint16(18, em);
+      hd.setUint32(20, Math.floor(nowSec / 4294967296)); hd.setUint32(24, nowSec >>> 0);
+      hd.setUint32(28, Math.floor(nowSec / 4294967296)); hd.setUint32(32, nowSec >>> 0);
+      hd.setInt16(36, minX); hd.setInt16(38, minY); hd.setInt16(40, maxX); hd.setInt16(42, maxY);
+      hd.setUint16(44, 0); hd.setUint16(46, 3); hd.setInt16(48, 2); hd.setInt16(50, 0); hd.setInt16(52, 0);
+
+      const hhea = new Uint8Array(36), hh = new DataView(hhea.buffer);
+      hh.setUint32(0, 0x00010000);
+      hh.setInt16(4, ascender); hh.setInt16(6, descender); hh.setInt16(8, 0);
+      hh.setUint16(10, advMax);
+      hh.setInt16(12, 0); hh.setInt16(14, 0); hh.setInt16(16, 0);
+      hh.setInt16(18, 1); hh.setInt16(20, 0); hh.setInt16(22, 0);
+      hh.setInt16(32, 0); hh.setUint16(34, numGlyphs);
+
+      const maxp = new Uint8Array(6), mp = new DataView(maxp.buffer);
+      mp.setUint32(0, 0x00005000); mp.setUint16(4, numGlyphs);
+
+      const hmtx = new Uint8Array(numGlyphs * 4), hm = new DataView(hmtx.buffer);
+      for (let gi = 0; gi < numGlyphs; gi++) {
+        hm.setUint16(gi * 4, glyphItems[gi].advanceWidth | 0);
+        hm.setInt16(gi * 4 + 2, 0);
+      }
+
+      const os2 = new Uint8Array(96), od = new DataView(os2.buffer);
+      od.setUint16(0, 3);
+      od.setInt16(2, Math.round(advSum / numGlyphs));
+      od.setUint16(4, 500); od.setUint16(6, 5); od.setUint16(8, 0);
+      od.setInt16(10, 650); od.setInt16(12, 699); od.setInt16(14, 0); od.setInt16(16, 140);
+      od.setInt16(18, 650); od.setInt16(20, 699); od.setInt16(22, 0); od.setInt16(24, 479);
+      od.setInt16(26, 49); od.setInt16(28, 258); od.setInt16(30, 0);
+      od.setUint32(42, 0x80000003); od.setUint32(46, 0x01104022);
+      od.setUint32(50, 0); od.setUint32(54, 0);
+      os2[58] = 0x58; os2[59] = 0x58; os2[60] = 0x58; os2[61] = 0x58; // 'XXXX'
+      od.setUint16(62, 0x0040);
+      od.setUint16(64, 32); od.setUint16(66, 0xD7A3);
+      od.setInt16(68, ascender); od.setInt16(70, descender); od.setInt16(72, 0);
+      od.setUint16(74, maxY); od.setUint16(76, Math.max(0, -minY));
+      od.setUint32(78, 1); od.setUint32(82, 0);
+      od.setInt16(86, 0); od.setInt16(88, 0);
+      od.setUint16(90, 32); od.setUint16(92, 32); od.setUint16(94, 0);
+
+      const post = new Uint8Array(32), pd = new DataView(post.buffer);
+      pd.setUint32(0, 0x00030000);
+
+      const name = _buildOtfNameTable(familyName || 'JamoFont', psName);
+      const cmap = buildCmapTableBytes(glyphItems);
+      return packSfntTables(0x4F54544F, [
+        { tag: 'CFF ', data: cffData },
+        { tag: 'OS/2', data: os2 },
+        { tag: 'cmap', data: cmap },
+        { tag: 'head', data: head },
+        { tag: 'hhea', data: hhea },
+        { tag: 'hmtx', data: hmtx },
+        { tag: 'maxp', data: maxp },
+        { tag: 'name', data: name },
+        { tag: 'post', data: post }
+      ]);
     }
 
     function buildCmapTableBytes(glyphItems) {

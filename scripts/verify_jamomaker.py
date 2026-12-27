@@ -1,18 +1,22 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-jamomaker v2 자동 검증 하네스 (트랙 65)
+jamomaker v3 자동 검증 하네스 (트랙 67 · v2 64체크 계승 + JAMO-09/10/11)
 ==========================================
 한 번의 명령으로 아래를 전부 검증한다.
 
-  1. 앱 로드(콘솔/페이지 오류 0) + 버전 표기
+  1. 앱 로드(콘솔/페이지 오류 0) + 버전 표기(v5.6)
   2. 기본 프리셋 자모 전수 존재: 19초성 · 21중성 · 28종성(겹받침 포함) · 호환 자모 51자
   3. 11,172자 한글 음절: 분해→조합 라운드트립 + 글리프 비어있음 0 +
      "음절 윤곽 수 = 초성 + 중성 + 종성 윤곽 수" 성분 완전성 전수 검사
   4. 프리셋 11,172자 전체 TTF/OTF 빌드(실제 UI 다운로드) + fontTools 검증:
      cmap 11,330자 · head 54바이트/체크섬 · JAMO 테이블 JSON · 모든 음절 비어있지 않은 윤곽
-  5. OMR 회전 샘플(90°/180° 자동 보정) 스캔 → 스캔 글리프 TTF 빌드:
-     자동 회전·추출 수·서브픽셀 윤곽(4px 블록 사각형 0개, 구멍(hole) 보존) 검증
+     + JAMO-10: 전체 OTF 빌드 가속(다운로드 포함 < 5초)
+  5. OMR 회전 샘플(90°/180° 자동 보정) 스캔 → 스캔 글리프 TTF:
+     자동 회전·추출 수·서브픽셀 윤곽(4px 블록 사각형 0개, 구멍(hole) 보존)
+     + JAMO-09: 스캔 마스크 128×128 · 윤곽-마스크 Dice 충실도
+  6. JAMO-11: 모바일 390×844 6개 화면(home/setup/pad/pdf/scan/preview) 가로 오버플로우·
+     버튼 잘림/줄바꿈·화면 밖 요소·소형 탭 대상 0 + 긴 폰트명 상태 수용
 
 사용 예:
     python3 scripts/verify_jamomaker.py
@@ -75,6 +79,80 @@ KO_SYM_12 = ['₩', '·', '…', '‘', '’', '“', '”', '♥', '♡', '★'
 SP_54 = DIGITS_10 + ASCII_SYM_32 + KO_SYM_12
 ALL_SYLLABLES = [chr(c) for c in range(0xAC00, 0xD7A4)]          # 11,172
 EXPECTED_CMAP = 1 + 51 + 52 + 54 + 11172                         # space + jamo + EN + SP + syllables = 11,330
+
+# JAMO-11: 390x844 모바일 반응형 감사 스크립트
+MOBILE_AUDIT_JS = r"""() => {
+  const vw = window.innerWidth;
+  const out = { innerWidth: vw, scrollWidth: document.documentElement.scrollWidth, overflowX: document.documentElement.scrollWidth - vw,
+    offenders: [], wrappedShortButtons: [], clippedButtons: [], tinyTargets: [] };
+  const vis = (el) => {
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  };
+  const describe = (el) => {
+    let s = el.tagName.toLowerCase();
+    if (el.id) s += '#' + el.id;
+    const txt = (el.innerText || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 28);
+    if (txt) s += ' "' + txt + '"';
+    return s;
+  };
+  const inHScroll = (el) => {
+    let p = el.parentElement;
+    while (p && p !== document.body) {
+      const cs = getComputedStyle(p);
+      if (cs.overflowX === 'auto' || cs.overflowX === 'scroll') return true;
+      p = p.parentElement;
+    }
+    return false;
+  };
+  const all = Array.from(document.querySelectorAll('body *'));
+  for (const el of all) {
+    if (!vis(el)) continue;
+    if (inHScroll(el)) continue;
+    const r = el.getBoundingClientRect();
+    if (r.right > vw + 1 || r.left < -1) out.offenders.push({ el: describe(el), left: Math.round(r.left), right: Math.round(r.right) });
+  }
+  const countLines = (el) => {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const centres = [];
+    let n;
+    while ((n = walker.nextNode())) {
+      if (!n.textContent.trim()) continue;
+      const rg = document.createRange(); rg.selectNodeContents(n);
+      for (const rc of rg.getClientRects()) {
+        if (rc.width > 0.5 && rc.height > 0.5) { const cy = (rc.top + rc.bottom) / 2; if (!centres.some(c => Math.abs(c - cy) < 7)) centres.push(cy); }
+      }
+    }
+    return centres.length;
+  };
+  for (const el of all) {
+    if (!vis(el) || inHScroll(el)) continue;
+    if (!el.matches('button, label, a')) continue;
+    const r = el.getBoundingClientRect();
+    const txt = (el.innerText || '').trim().replace(/\s+/g, ' ');
+    const cs = getComputedStyle(el);
+    const overflowHidden = cs.overflow === 'hidden' || cs.overflowX === 'hidden' || cs.overflow === 'clip';
+    if (r.right > vw + 1 || r.left < -1 || (overflowHidden && (el.scrollWidth > el.clientWidth + 2 || el.scrollHeight > el.clientHeight + 2))) {
+      out.clippedButtons.push({ el: describe(el), left: Math.round(r.left), right: Math.round(r.right) });
+    } else if (el.tagName === 'BUTTON' && countLines(el) > 1 && txt.length <= 12) {
+      out.wrappedShortButtons.push({ el: describe(el), lines: countLines(el) });
+    }
+  }
+  for (const el of all) {
+    if (!vis(el) || inHScroll(el)) continue;
+    if (!el.matches('button, a, label, input[type=checkbox], input[type=radio]')) continue;
+    if (el.type === 'file') continue;
+    if (el.tagName === 'INPUT' && el.closest('label')) {
+      const lr = el.closest('label').getBoundingClientRect();
+      if (lr.height >= 32) continue;
+    }
+    const r = el.getBoundingClientRect();
+    if (r.height < 28 || r.width < 24) out.tinyTargets.push({ el: describe(el), w: Math.round(r.width), h: Math.round(r.height) });
+  }
+  return out;
+}"""
 
 
 class Checker:
@@ -333,9 +411,9 @@ def main():
         print("[1] 앱 로드 · 기본 UI", flush=True)
         title = pg.title()
         ck.check("앱 로드 오류 0 (console.error/pageerror)", len(errs) == 0, str(errs[:3]))
-        ck.check("타이틀 버전 v5.5", "v5.5" in title, title)
-        ck.check("헤더 버전 배지 v5.5", pg.locator("header").inner_text().find("v5.5") >= 0 or
-                 pg.evaluate("document.body.innerText.includes('v5.5')"), "header badge")
+        ck.check("타이틀 버전 v5.6", "v5.6" in title, title)
+        ck.check("헤더 버전 배지 v5.6", pg.locator("header").inner_text().find("v5.6") >= 0 or
+                 pg.evaluate("document.body.innerText.includes('v5.6')"), "header badge")
 
         # ------------------------------------------------------------------
         print("[2] 기본 프리셋 자모 전수 존재 (JAMO-06)", flush=True)
@@ -407,9 +485,14 @@ def main():
                  f"{ttf_status} · {os.path.getsize(ttf_path)} B")
         report["preset_ttf"] = validate_font(ttf_path, "ttf", ck, "프리셋TTF", expect_preset_strokes=True)
 
+        t_otf = time.time()
         otf_path, otf_status = download_ttf(pg, out_dir, "verify_preset_full.jamo.otf", "otf")
+        otf_wall_ms = int((time.time() - t_otf) * 1000)
+        report["preset_otf_build_ms"] = otf_wall_ms
         ck.check("프리셋 전체 OTF 빌드 완료(11,331글리프)", "11331글리프" in otf_status and "완료!" in otf_status,
                  f"{otf_status} · {os.path.getsize(otf_path)} B")
+        ck.check("JAMO-10 전체 OTF 빌드 가속(다운로드 포함 < 5,000 ms)", otf_wall_ms < 5000,
+                 f"{otf_wall_ms} ms · {os.path.getsize(otf_path)} B")
         report["preset_otf"] = validate_font(otf_path, "otf", ck, "프리셋OTF", expect_preset_strokes=True)
 
         if args.keep_page_screenshots:
@@ -441,6 +524,17 @@ def main():
             totalPages: it.totalPages, rotApplied: it.rotApplied, extracted: it.extracted.length}));
           out.keys = Object.keys(state.scannedCanvases);
           out.keyCount = out.keys.length;
+          // JAMO-09: mask resolution / canvas dimensions
+          out.canvasDims = {};
+          let totalPx = 0;
+          for (const k of out.keys) {
+            const cv = state.scannedCanvases[k];
+            const kk = cv.width + 'x' + cv.height;
+            out.canvasDims[kk] = (out.canvasDims[kk] || 0) + 1;
+            totalPx += cv.width * cv.height;
+          }
+          out.totalPixels = totalPx;
+          out.maskSize = (typeof SCAN_MASK_SIZE === 'number') ? SCAN_MASK_SIZE : 0;
           const measure = (key) => {
             const cv = state.scannedCanvases[key];
             if (!cv) return null;
@@ -483,6 +577,36 @@ def main():
             return cs.length === 0 || cs.some(isAxisRect);
           });
           out.emptyKeys = out.keys.filter(k => (buildGlyphData(k).contours || []).length === 0);
+          // JAMO-09: traced iso-contour fidelity vs mask ink (Dice coefficient on the 128px canvas)
+          const diceArr = [];
+          for (const k of out.keys) {
+            const cv = state.scannedCanvases[k];
+            const gw = cv.width, gh = cv.height;
+            const img = cv.getContext('2d').getImageData(0, 0, gw, gh).data;
+            const ink = new Uint8Array(gw * gh);
+            let inkCnt = 0;
+            for (let i = 0; i < gw * gh; i++) {
+              const lum = 0.299 * img[i * 4] + 0.587 * img[i * 4 + 1] + 0.114 * img[i * 4 + 2];
+              if (img[i * 4 + 3] > 100 && lum < 128) { ink[i] = 1; inkCnt++; }
+            }
+            const loops = _traceScanLoops(cv);
+            const tc = document.createElement('canvas'); tc.width = gw; tc.height = gh;
+            const tctx = tc.getContext('2d'); tctx.fillStyle = '#000';
+            const path = new Path2D();
+            for (const loop of loops) {
+              const p = loop.pts; if (p.length < 3) continue;
+              path.moveTo(p[0][0], p[0][1]);
+              for (let i = 1; i < p.length; i++) path.lineTo(p[i][0], p[i][1]);
+              path.closePath();
+            }
+            tctx.fill(path, 'evenodd');
+            const td = tctx.getImageData(0, 0, gw, gh).data;
+            let inter = 0, traced = 0;
+            for (let i = 0; i < gw * gh; i++) { if (td[i * 4 + 3] > 128) { traced++; if (ink[i]) inter++; } }
+            diceArr.push(2 * inter / (inkCnt + traced || 1));
+          }
+          out.diceAvg = diceArr.length ? +(diceArr.reduce((a, b) => a + b, 0) / diceArr.length).toFixed(4) : 0;
+          out.diceMin = diceArr.length ? +Math.min(...diceArr).toFixed(4) : 0;
           return out;
         }""")
         report["scan"] = scan
@@ -492,6 +616,12 @@ def main():
         ck.check("각 페이지 18자 추출", all(it["extracted"] == 18 for it in scan["queue"]),
                  str([it["extracted"] for it in scan["queue"]]))
         ck.check("스캔 글리프 키 36개", scan["keyCount"] == 36, f"keys={scan['keyCount']}")
+        ck.check("JAMO-09 스캔 마스크 128×128 (36키 전부)",
+                 scan.get("maskSize") == 128 and scan.get("canvasDims") == {"128x128": 36},
+                 f"maskSize={scan.get('maskSize')} dims={scan.get('canvasDims')} px={scan.get('totalPixels')}")
+        ck.check("JAMO-09 스캔 윤곽 충실도 Dice 평균 ≥ 0.96 · 최소 ≥ 0.93",
+                 scan.get("diceAvg", 0) >= 0.96 and scan.get("diceMin", 0) >= 0.93,
+                 f"avg={scan.get('diceAvg')} min={scan.get('diceMin')}")
         sample = {s["key"]: s for s in scan["samples"] if s}
         ck.check("스캔 윤곽이 4px 블록 사각형이 아님(축정렬 사각형 윤곽 0)", len(scan["blockyKeys"]) == 0,
                  f"blocky={scan['blockyKeys'][:10]}")
@@ -546,6 +676,69 @@ def main():
                  _read_sfnt_directory(Path(scan_ttf).read_bytes())[1]["head"]["length"] == 54 and "JAMO" in font,
                  f"head={_read_sfnt_directory(Path(scan_ttf).read_bytes())[1]['head']['length']}")
         font.close()
+
+        # ------------------------------------------------------------------
+        print("[5] 모바일 390x844 반응형 점검 (JAMO-11)", flush=True)
+        mctx = browser.new_context(viewport={"width": 390, "height": 844}, accept_downloads=True, is_mobile=True, has_touch=True)
+        mpg = mctx.new_page()
+        mpg.on("console", lambda m: errs.append(("mobile.console.error", m.text[:300])) if m.type == "error" else None)
+        mpg.on("pageerror", lambda e: errs.append(("mobile.pageerror", str(e)[:400])))
+        mpg.goto(url, wait_until="load", timeout=60000)
+        mpg.wait_for_timeout(1400)
+        mobile_report = {}
+
+        def m_snap(name):
+            mpg.wait_for_timeout(300)
+            mpg.evaluate("window.scrollTo(0, 0)")
+            mpg.wait_for_timeout(100)
+            a = mpg.evaluate(MOBILE_AUDIT_JS)
+            mobile_report[name] = {k: a[k] for k in ("overflowX", "scrollWidth", "innerWidth", "offenders", "wrappedShortButtons", "clippedButtons", "tinyTargets")}
+            bad = len(a["offenders"]) + len(a["wrappedShortButtons"]) + len(a["clippedButtons"])
+            ck.check(f"모바일 {name}: 가로 오버플로우 0 · 화면 밖 요소 0 · 버튼 잘림/줄바꿈 0",
+                     a["overflowX"] <= 0 and bad == 0,
+                     f"overflowX={a['overflowX']} offenders={len(a['offenders'])} wrapped={len(a['wrappedShortButtons'])} clipped={len(a['clippedButtons'])}")
+            return a
+
+        m_snap("home")
+        mpg.click("#btn-home-new"); mpg.wait_for_timeout(300)
+        m_snap("setup_step1")
+        mpg.fill("#setup-font-name", "LongNameMobileTest2026")
+        mpg.locator("#setup-font-name").dispatch_event("input"); mpg.wait_for_timeout(120)
+        for _ in range(3):
+            mpg.click("#btn-wiz-next"); mpg.wait_for_timeout(220)
+        m_snap("setup")
+        mpg.click("#btn-start-tablet"); mpg.wait_for_timeout(400)
+        m_snap("pad")
+        mpg.click("#btn-pad-to-export"); mpg.wait_for_timeout(450)
+        m_snap("preview")
+        mstate = mpg.evaluate("""async () => {
+          document.getElementById('export-font-name').value = 'LongNameMobileTest2026';
+          document.getElementById('chk-subset-ksx').checked = true;
+          const orig = window.downloadBlob; window.downloadBlob = () => {};
+          await buildAndDownloadFont();
+          window.downloadBlob = orig;
+          showToast('"LongNameMobileTest2026" 복원 완료! 바로 수정하고 다시 조립하세요.');
+          const vw = window.innerWidth;
+          const st = document.getElementById('build-status').getBoundingClientRect();
+          const ts = document.getElementById('toast').getBoundingClientRect();
+          return { vw, scrollWidth: document.documentElement.scrollWidth,
+                   status: {left: Math.round(st.left), right: Math.round(st.right), h: Math.round(st.height), text: document.getElementById('build-status').textContent},
+                   toast: {left: Math.round(ts.left), right: Math.round(ts.right), top: Math.round(ts.top), bottom: Math.round(ts.bottom), h: Math.round(ts.height)} };
+        }""")
+        mobile_report["long_state"] = mstate
+        ck.check("모바일 긴 폰트명(24자) 빌드 상태·토스트가 390px 안에 수용",
+                 mstate["scrollWidth"] <= mstate["vw"] and 0 <= mstate["status"]["left"] and mstate["status"]["right"] <= mstate["vw"]
+                 and 0 <= mstate["toast"]["left"] and mstate["toast"]["right"] <= mstate["vw"] and mstate["toast"]["top"] >= 0,
+                 json.dumps(mstate, ensure_ascii=False)[:220])
+        mpg.evaluate("clearTimeout(window._toastTimer); document.getElementById('toast').classList.remove('opacity-100'); document.getElementById('toast').classList.add('opacity-0'); window.scrollTo(0,0)")
+        mpg.evaluate("switchMode('pdf')"); mpg.wait_for_timeout(400)
+        m_snap("pdf")
+        mpg.evaluate("switchMode('scan')"); mpg.wait_for_timeout(300)
+        m_snap("scan")
+        total_tiny = sum(len(v.get("tinyTargets", [])) for v in mobile_report.values() if isinstance(v, dict) and "tinyTargets" in v)
+        ck.check("모바일 탭 대상(버튼·라벨) 28px 미만 0개", total_tiny == 0, f"tiny={total_tiny}")
+        report["mobile"] = mobile_report
+        mctx.close()
 
         ck.check("실행 중 콘솔/page 오류 0", len(errs) == 0, str(errs[:3]))
         browser.close()
