@@ -1596,49 +1596,50 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
           state.scannedSamples[glyph].push(whole.canvas);
           if (!state.scannedCanvases[glyph]) state.scannedCanvases[glyph] = whole.canvas;
 
-          // If Korean syllable, also auto-split by elementary-school variable box into cho/jung/jong!
+          // If Korean syllable, split by the same measured variable-cell geometry used by the pad.
           const info = splitHangulSyllable(glyph);
           if (info) {
-            const reg = (key, rx0, ry0, rx1, ry1) => {
-              const part = cropAndNormalizeMaskTo64(mask, bw, bh, rx0, ry0, rx1, ry1);
+            const reg = (key, x0, y0, x1, y1) => {
+              const part = cropAndNormalizeMaskTo64(mask, bw, bh, x0, y0, x1, y1);
               if (part && !state.scannedCanvases[key]) state.scannedCanvases[key] = part.canvas;
             };
             const choKey = info.isVert ? info.cho : (info.cho + '__top');
             const jungKey = info.hasJong ? (info.jung + '__vjong') : info.jung;
-            const DOUBLE_CHOS = new Set(['ㄲ', 'ㄸ', 'ㅃ', 'ㅆ', 'ㅉ']);
-            const TWO_STEM_VOWELS = new Set(['ㅐ', 'ㅒ', 'ㅔ', 'ㅖ']);
-            const splitX = (yStart, yEnd) => {
-              const xLo = bw * (DOUBLE_CHOS.has(info.cho) ? 0.52 : 0.42);
-              const xHi = bw * (TWO_STEM_VOWELS.has(info.jung) ? 0.76 : 0.88);
-              const lo = Math.max(1, Math.floor(xLo));
-              const hi = Math.min(bw - 2, Math.ceil(xHi));
-              let bestX = Math.round(bw * 0.62), bestScore = Infinity;
-              for (let x = lo; x <= hi; x++) {
-                let projection = 0;
-                for (let y = Math.max(0, Math.floor(yStart)); y < Math.min(bh, Math.ceil(yEnd)); y++) {
-                  projection += mask[y * bw + x - 1] + mask[y * bw + x] + mask[y * bw + x + 1];
+            const regLShape = (key, cutX, cutY, maxY) => {
+              const lMask = new Uint8Array(bw * bh);
+              const my = Math.min(bh, Math.round(maxY));
+              const cx = Math.round(cutX), cy = Math.round(cutY);
+              for (let py = 0; py < my; py++) {
+                for (let px = 0; px < bw; px++) {
+                  if (px < cx && py < cy) continue;
+                  lMask[py * bw + px] = mask[py * bw + px];
                 }
-                const score = projection + Math.abs(x - bw * 0.62) * 0.015;
-                if (score < bestScore) { bestScore = score; bestX = x; }
               }
-              return Math.max(Math.round(bw * 0.36), Math.min(Math.round(bw * 0.76), bestX));
+              const part = cropAndNormalizeMaskTo64(lMask, bw, bh, 0, 0, bw, my);
+              if (part && !state.scannedCanvases[key]) state.scannedCanvases[key] = part.canvas;
             };
+            const m = getHangulSplitMetrics(glyph, 'box');
             if (info.layout === 'LR2') {
-              const sx = splitX(0, bh);
-              reg(choKey, 0, 0, sx, bh);
-              reg(jungKey, sx, 0, bw, bh);
+              reg(choKey, 0, 0, bw * m.x, bh);
+              reg(jungKey, bw * m.x, 0, bw, bh);
             } else if (info.layout === 'TB2') {
-              reg(choKey, 0, 0, bw, bh * 0.50);
-              reg(jungKey, 0, bh * 0.50, bw, bh);
+              reg(choKey, 0, 0, bw, bh * m.y);
+              reg(jungKey, 0, bh * m.y, bw, bh);
+            } else if (info.layout === 'C2') {
+              reg(choKey, 0, 0, bw * m.x, bh * m.y);
+              regLShape(jungKey, bw * m.x, bh * m.y, bh);
+            } else if (info.layout === 'C3') {
+              reg(choKey, 0, 0, bw * m.x, bh * m.y);
+              regLShape(jungKey, bw * m.x, bh * m.y, bh * m.jongY);
+              reg(info.jong + '__jong', 0, bh * m.jongY, bw, bh);
             } else if (info.layout === 'LRT3') {
-              const sx = splitX(0, bh * 0.56);
-              reg(choKey, 0, 0, sx, bh * 0.56);
-              reg(jungKey, sx, 0, bw, bh * 0.56);
-              reg(info.jong + '__jong', 0, bh * 0.56, bw, bh);
+              reg(choKey, 0, 0, bw * m.x, bh * m.jongY);
+              reg(jungKey, bw * m.x, 0, bw, bh * m.jongY);
+              reg(info.jong + '__jong', 0, bh * m.jongY, bw, bh);
             } else {
-              reg(choKey, 0, 0, bw, bh * 0.34);
-              reg(jungKey, 0, bh * 0.34, bw, bh * 0.65);
-              reg(info.jong + '__jong', 0, bh * 0.65, bw, bh);
+              reg(choKey, 0, 0, bw, bh * m.choY);
+              reg(jungKey, 0, bh * m.choY, bw, bh * m.jongY);
+              reg(info.jong + '__jong', 0, bh * m.jongY, bw, bh);
             }
           }
         }
