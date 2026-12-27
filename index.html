@@ -1507,15 +1507,35 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
             };
             const choKey = info.isVert ? info.cho : (info.cho + '__top');
             const jungKey = info.hasJong ? (info.jung + '__vjong') : info.jung;
+            const DOUBLE_CHOS = new Set(['ㄲ', 'ㄸ', 'ㅃ', 'ㅆ', 'ㅉ']);
+            const TWO_STEM_VOWELS = new Set(['ㅐ', 'ㅒ', 'ㅔ', 'ㅖ']);
+            const splitX = (yStart, yEnd) => {
+              const xLo = bw * (DOUBLE_CHOS.has(info.cho) ? 0.52 : 0.42);
+              const xHi = bw * (TWO_STEM_VOWELS.has(info.jung) ? 0.76 : 0.88);
+              const lo = Math.max(1, Math.floor(xLo));
+              const hi = Math.min(bw - 2, Math.ceil(xHi));
+              let bestX = Math.round(bw * 0.62), bestScore = Infinity;
+              for (let x = lo; x <= hi; x++) {
+                let projection = 0;
+                for (let y = Math.max(0, Math.floor(yStart)); y < Math.min(bh, Math.ceil(yEnd)); y++) {
+                  projection += mask[y * bw + x - 1] + mask[y * bw + x] + mask[y * bw + x + 1];
+                }
+                const score = projection + Math.abs(x - bw * 0.62) * 0.015;
+                if (score < bestScore) { bestScore = score; bestX = x; }
+              }
+              return Math.max(Math.round(bw * 0.36), Math.min(Math.round(bw * 0.76), bestX));
+            };
             if (info.layout === 'LR2') {
-              reg(choKey, 0, 0, bw * 0.50, bh);
-              reg(jungKey, bw * 0.50, 0, bw, bh);
+              const sx = splitX(0, bh);
+              reg(choKey, 0, 0, sx, bh);
+              reg(jungKey, sx, 0, bw, bh);
             } else if (info.layout === 'TB2') {
               reg(choKey, 0, 0, bw, bh * 0.50);
               reg(jungKey, 0, bh * 0.50, bw, bh);
             } else if (info.layout === 'LRT3') {
-              reg(choKey, 0, 0, bw * 0.50, bh * 0.56);
-              reg(jungKey, bw * 0.50, 0, bw, bh * 0.56);
+              const sx = splitX(0, bh * 0.56);
+              reg(choKey, 0, 0, sx, bh * 0.56);
+              reg(jungKey, sx, 0, bw, bh * 0.56);
               reg(info.jong + '__jong', 0, bh * 0.56, bw, bh);
             } else {
               reg(choKey, 0, 0, bw, bh * 0.34);
