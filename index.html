@@ -1176,7 +1176,9 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       _projectLoaded = true;
       state.projectId = proj.id || ('proj_' + Date.now());
       state.fontName = proj.fontName || 'MyJamoFont';
-      state.seed = Number.isFinite(proj.seed) ? proj.seed : 84921;
+      // JAMO-23 (v5.11): 복원된 시드도 표시값·QR·패드가 같은 정규화 값(정수 0~999999)을 쓰도록 맞춘다.
+      const restoredSeed = normalizeSeedValue(proj.seed);
+      state.seed = restoredSeed === null ? 84921 : restoredSeed;
       state.koReps = proj.koReps || 1;
       state.enReps = proj.enReps || 1;
       state.spReps = proj.spReps || 1;
@@ -1194,6 +1196,8 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       state.wizardStep = proj.wizardStep || 1;
       state.lastWorkMode = proj.lastWorkMode || 'setup';
       syncSetupInputs();
+      // JAMO-23 (v5.11): 프로젝트 로드 직후 자간 안내문도 슬라이더·메타와 즉시 일치시킨다.
+      updateTrackingSyncNote();
       renderSetupSummary();
       renderPadGrid();
       renderDrawCanvas();
@@ -1221,9 +1225,10 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       if (d) {
         const decoded = decodeToken(d);
         if (decoded && decoded.kind === 'cover') {
-          state.projectId = 'proj_qr_' + decoded.seed;
+          const decodedSeed = normalizeSeedValue(decoded.seed);
+          state.seed = decodedSeed === null ? 0 : decodedSeed;
+          state.projectId = 'proj_qr_' + state.seed;
           state.fontName = decoded.fontName || 'MyJamoFont';
-          state.seed = decoded.seed;
           state.koReps = decoded.koReps || 1;
           state.enReps = decoded.enReps || 1;
           state.spReps = decoded.spReps || 1;
@@ -2350,6 +2355,8 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       return { size, track, line, theme };
     }
 
+    // JAMO-23 (v5.11): 미리보기 캔버스 안전 상한 — 내용 줄 수에 맞춰 동적 확장한다(기존 1200px 상한은 28줄 중 16줄만 잘림).
+    const PREVIEW_MAX_HEIGHT = 4096;
     // JAMO-19 (v5.11): 줄바꿈을 먼저 계산해 캔버스 높이를 내용에 맞춘다(긴 문장·큰 크기에서 잘림 방지, 최소 320px).
     function computePreviewLayout(text, width, size, track, linePct) {
       const padX = 24, padTop = 28, padBottom = 20;
@@ -2361,8 +2368,9 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
         if (cx + size > width - 20) { cx = padX; cy += lineStep; lines++; }
         cx += (EN_52.includes(ch) || DIGITS_10.includes(ch) ? size * 0.62 : size) + track;
       }
-      const height = Math.max(320, Math.min(1200, cy + lineStep + padBottom));
-      return { lines, height, lineStep };
+      const neededHeight = cy + lineStep + padBottom;
+      const height = Math.max(320, Math.min(PREVIEW_MAX_HEIGHT, neededHeight));
+      return { lines, height, lineStep, clipped: neededHeight > PREVIEW_MAX_HEIGHT };
     }
 
     function renderPreview() {
@@ -2395,7 +2403,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
         cx += (EN_52.includes(ch) || DIGITS_10.includes(ch) ? size * 0.62 : size) + track;
       }
       const meta = document.getElementById('preview-meta');
-      if (meta) meta.textContent = `${size}px · 자간 ${track}px · 줄간격 ${pv.line}% · ${_previewIsDark ? '다크' : '라이트'} · ${layout.lines}줄`;
+      if (meta) meta.textContent = `${size}px · 자간 ${track}px · 줄간격 ${pv.line}% · ${_previewIsDark ? '다크' : '라이트'} · ${layout.lines}줄${layout.clipped ? ' · 캔버스 상한 4096px 초과분 잘림' : ''}`;
       document.querySelectorAll('.pv-theme-btn').forEach(b => {
         const on = b.dataset.pvTheme === pv.theme;
         b.classList.toggle('active', on);
@@ -4240,7 +4248,28 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
     document.getElementById('btn-start-tablet').addEventListener('click', () => { persistCurrentProject(true); switchMode('pad'); });
     document.getElementById('btn-start-pdf').addEventListener('click', () => { persistCurrentProject(true); switchMode('pdf'); });
     document.getElementById('setup-font-name').addEventListener('input', e => { state.fontName = e.target.value || 'MyJamoFont'; document.getElementById('export-font-name').value = state.fontName; renderSetupSummary(); scheduleAutoSave(); });
-    document.getElementById('setup-seed').addEventListener('input', e => { state.seed = Math.max(0, Math.min(999999, parseInt(e.target.value, 10) || 0)); renderSetupSummary(); scheduleAutoSave(); });
+    // JAMO-23 (v5.11): 시드 입력 파서 — 표시값과 state.seed 가 항상 같은 정규화 정수(0~999999)를 쓰도록 단일 소스로 만든다.
+    function normalizeSeedValue(raw) {
+      if (raw === null || raw === undefined) return null;
+      if (typeof raw === 'string' && raw.trim() === '') return null;
+      const num = typeof raw === 'number' ? raw : Number(String(raw).trim());
+      if (!Number.isFinite(num)) return null;
+      return Math.max(0, Math.min(999999, Math.trunc(num)));
+    }
+    document.getElementById('setup-seed').addEventListener('input', e => {
+      const normalized = normalizeSeedValue(e.target.value);
+      if (normalized === null) return; // 작성 중(빈 값·미완성 지수 표기 등)에는 이전 상태 유지
+      state.seed = normalized;
+      // JAMO-23 (v5.11): 1e5→100000, 9999999→999999 처럼 표시값도 정규화된 state.seed 와 즉시 일치시킨다.
+      if (e.target.value !== String(normalized)) e.target.value = String(normalized);
+      renderSetupSummary(); scheduleAutoSave();
+    });
+    document.getElementById('setup-seed').addEventListener('change', e => {
+      const normalized = normalizeSeedValue(e.target.value);
+      if (normalized !== null) state.seed = normalized;
+      e.target.value = String(state.seed);
+      renderSetupSummary(); scheduleAutoSave();
+    });
     document.getElementById('btn-random-seed').addEventListener('click', () => { state.seed = Math.floor(Math.random() * 900000) + 10000; document.getElementById('setup-seed').value = state.seed; renderSetupSummary(); scheduleAutoSave(); showToast(`새 시드 #${state.seed} 생성!`); });
     ['ko', 'en', 'sp'].forEach(k => {
       document.getElementById(`setup-${k}-reps`).addEventListener('input', e => {
@@ -4380,14 +4409,15 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       const k = b.dataset.sample;
       if (k === 'kor') document.getElementById('preview-text').value = '안녕하세요! 내 손글씨 폰트입니다.\n가방이 거지 같아도, 왱왱 울던 쭈꾸미는 맛있어요.';
       if (k === 'eng') document.getElementById('preview-text').value = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ\nabcdefghijklmnopqrstuvwxyz\n0123456789 ~!@#$%^&*()_+';
-      if (k === 'pangram') document.getElementById('preview-text').value = generateKorean160(state.seed).all.slice(0, 60).join('');
+      // JAMO-23 (v5.11): 라벨 '160음절'과 일치하도록 60자만이 아니라 160음절 전체를 넣는다.
+      if (k === 'pangram') document.getElementById('preview-text').value = generateKorean160(state.seed).all.join('');
       if (k === 'jong') document.getElementById('preview-text').value = '닭·값·삶·넓다·핥다·여덟\n0123456789 ~!@#$%^&*()_+';
       renderPreview();
     }));
     function updateTrackingSyncNote() {
       const noteEl = document.getElementById('tracking-diff-note');
       if (!noteEl) return;
-      const pvTrack = Number(state.settings.previewTracking ?? 4);
+      const pvTrack = getPreviewSettings().track;
       const fontTrack = Number(state.settings.tracking ?? 4);
       const synced = Math.round(pvTrack) === Math.round(fontTrack);
       noteEl.textContent = synced

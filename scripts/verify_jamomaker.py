@@ -739,7 +739,8 @@ def main():
         "css": (".pv-toolbar" in html_text) and (".pv-stage.dark" in html_text) and (".pv-theme-btn.active" in html_text),
         "functions": all(fn in html_text for fn in ("function getPreviewSettings", "function computePreviewLayout",
                                                       "function setPreviewTheme", "function drawScannedGlyph")),
-        "auto_height": ("canvas.height !== layout.height" in html_text) and ("Math.min(1200" in html_text),
+        "auto_height": ("canvas.height !== layout.height" in html_text) and ("const PREVIEW_MAX_HEIGHT = 4096" in html_text)
+                        and ("Math.min(PREVIEW_MAX_HEIGHT" in html_text),
         "ink_theme": ("_previewInkColor" in html_text) and ("_previewIsDark" in html_text) and ("ctx.filter = 'invert(1)'" in html_text),
         "events": ("range-preview-size').addEventListener('input'" in html_text)
                   and ("range-preview-tracking').addEventListener('input'" in html_text)
@@ -2596,6 +2597,180 @@ def main():
         mctx21.close()
         rctx.close()
         errs.extend(e21 + e21m); warns.extend(w21 + w21m)
+
+        # ------------------------------------------------------------------
+        # [14] JAMO-23 (v5.11): 실기 QA 결함 B1~B4 회귀 — 미리보기 높이 상한 · 시드 표시=상태 · 160음절 샘플 · 로드 시 자간 안내문
+        # ------------------------------------------------------------------
+        print("[14] JAMO-23 QA 회귀 — B1 미리보기 높이 · B2 시드 단일 소스 · B3 160음절 샘플 · B4 로드 시 자간 안내문", flush=True)
+        qctx = browser.new_context(viewport={"width": 1200, "height": 900}, accept_downloads=True)
+        qpg = qctx.new_page()
+        e23, w23 = [], []
+        qpg.on("console", lambda m: e23.append(("qa23.console.error", m.text[:300])) if m.type == "error" else None)
+        qpg.on("console", lambda m: w23.append(("qa23.console.warning", m.text[:300])) if m.type == "warning" else None)
+        qpg.on("pageerror", lambda e: e23.append(("qa23.pageerror", str(e)[:300])))
+        qpg.goto(url, wait_until="load", timeout=60000)
+        qpg.wait_for_timeout(900)
+        qpg.click("#btn-home-new"); qpg.wait_for_timeout(260)
+        qpg.fill("#setup-font-name", "Polish2026")
+        qpg.locator("#setup-font-name").dispatch_event("input"); qpg.wait_for_timeout(100)
+        qpg.click("#btn-wiz-next"); qpg.wait_for_timeout(180)
+        qpg.click("#btn-wiz-next"); qpg.wait_for_timeout(200)   # 3/4단계 · 랜덤 시드 & QR
+
+        # --- B2: 시드 입력 표시값 == 내부 상태 == QR/요약 (정규화 정수 0~999999) ---
+        def _seed_probe23(raw, evt="input"):
+            return qpg.evaluate(r"""([raw, evt]) => {
+              const el = document.getElementById('setup-seed');
+              el.value = raw;
+              el.dispatchEvent(new Event(evt, { bubbles: true }));
+              const url = document.getElementById('setup-cover-url').textContent;
+              let decoded = null;
+              try { decoded = decodeToken(new URL(url).searchParams.get('d')); } catch (e) {}
+              const expectedUrl = BASE_DEPLOY_URL + '?d=' + encodeCoverToken(state.fontName, state.seed, state.koReps, state.enReps, state.spReps, state.pdfPages.length);
+              const ko = generateKorean160(state.seed);
+              const koText = document.getElementById('setup-ko-preview').textContent;
+              return { raw, evt, shown: el.value, seed: state.seed, urlMatchesState: url === expectedUrl,
+                       decodedSeed: decoded ? decoded.seed : null,
+                       koPreviewMatches: koText.includes(ko.lo.join('')) && koText.includes(ko.lc.join('')) && koText.includes(ko.tc.join('')) };
+            }""", [raw, evt])
+
+        s1e5 = _seed_probe23("1e5")
+        s9m = _seed_probe23("9999999")
+        qpg.evaluate("switchMode('pad')"); qpg.wait_for_timeout(240)
+        pad_badge_9m = qpg.evaluate("document.getElementById('pad-seed-badge').textContent")
+        qpg.evaluate("switchMode('setup')"); qpg.wait_for_timeout(200)
+        sneg = _seed_probe23("-5")
+        sfloat = _seed_probe23("12.9")
+        s_empty = qpg.evaluate(r"""() => {
+          const el = document.getElementById('setup-seed');
+          const before = state.seed;
+          el.value = '';
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          const mid = { seed: state.seed, shown: el.value };
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+          return { before, midSeed: mid.seed, midShown: mid.shown, afterShown: el.value, afterSeed: state.seed };
+        }""")
+        ck.check("JAMO-23 B2 시드 표시값=상태 단일 소스: 1e5→표시·state·QR 복원 시드 100000 · 9999999→999999 · -5→0 · 12.9→12 · 작성 중 빈 값은 상태 유지 후 blur 시 복원",
+                 s1e5["shown"] == "100000" and s1e5["seed"] == 100000 and s1e5["urlMatchesState"] and s1e5["decodedSeed"] == 100000
+                 and s9m["shown"] == "999999" and s9m["seed"] == 999999 and s9m["urlMatchesState"] and s9m["decodedSeed"] == 999999
+                 and pad_badge_9m.startswith("시드 #999999")
+                 and sneg["shown"] == "0" and sneg["seed"] == 0 and sneg["urlMatchesState"] and sneg["decodedSeed"] == 0
+                 and sfloat["shown"] == "12" and sfloat["seed"] == 12 and sfloat["urlMatchesState"]
+                 and s_empty["midSeed"] == 12 and s_empty["afterShown"] == "12" and s_empty["afterSeed"] == 12
+                 and s1e5["koPreviewMatches"] and s9m["koPreviewMatches"],
+                 json.dumps({"1e5": s1e5, "9999999": s9m, "pad": pad_badge_9m, "neg": sneg, "float": sfloat, "empty": s_empty}, ensure_ascii=False)[:380])
+
+        # --- 미리보기 화면으로 이동: 프리셋 획 적용 후 B3(160음절 샘플) + B1(캔버스 높이) ---
+        qpg.click("#btn-wiz-next"); qpg.wait_for_timeout(180)
+        qpg.click("#btn-apply-preset"); qpg.wait_for_timeout(220)
+        qpg.evaluate("switchMode('preview')"); qpg.wait_for_timeout(350)
+        qpg.click('.sample-btn[data-sample="pangram"]'); qpg.wait_for_timeout(220)
+        b3 = qpg.evaluate(r"""() => {
+          const text = document.getElementById('preview-text').value;
+          const chars = Array.from(text);
+          const expected = generateKorean160(state.seed).all.join('');
+          const allHangul = chars.every(c => { const code = c.charCodeAt(0); return code >= 0xAC00 && code <= 0xD7A3; });
+          const btn = Array.from(document.querySelectorAll('.sample-btn')).find(b => b.dataset.sample === 'pangram');
+          return { label: btn ? btn.textContent.trim() : null, len: chars.length, expectedLen: Array.from(expected).length,
+                   matches: text === expected, allHangul, unique: new Set(chars).size, head: text.slice(0, 12) };
+        }""")
+        ck.check("JAMO-23 B3 '160음절' 샘플 버튼: 라벨과 일치하는 160음절 전체 삽입(60자 잘림 제거) · generateKorean160(seed).all 과 동일 · 모든 글자 한글 음절",
+                 b3["label"] == "160음절" and b3["len"] == 160 and b3["expectedLen"] == 160 and b3["matches"] and b3["allHangul"] and b3["unique"] == 160,
+                 json.dumps(b3, ensure_ascii=False)[:320])
+
+        qpg.click("#btn-reset-preview-style"); qpg.wait_for_timeout(180)
+        long392 = ("닭과 값이 삶을 넓게 덮는다. 0123456789 ~!@#$%^&*()_+ " * 10)[:392]
+        qpg.fill("#preview-text", long392)
+        qpg.locator("#preview-text").dispatch_event("input"); qpg.wait_for_timeout(520)
+        b1 = qpg.evaluate(r"""() => {
+          const c = document.getElementById('preview-canvas');
+          const text = document.getElementById('preview-text').value;
+          const layout = computePreviewLayout(text, c.width, 56, 4, 130);
+          const data = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+          let linesWithInk = 0, lastInkY = -1;
+          for (let y = 0; y < c.height; y++) {
+            for (let x = 0; x < c.width; x++) {
+              const i = (y * c.width + x) * 4;
+              if (data[i] < 200 && data[i+1] < 200 && data[i+2] < 200) { lastInkY = y; break; }
+            }
+          }
+          for (let li = 0; li < layout.lines; li++) {
+            const y0 = 28 + li * layout.lineStep, y1 = Math.min(c.height - 1, y0 + 56);
+            let has = false;
+            for (let y = y0; y <= y1 && !has; y++) {
+              for (let x = 0; x < c.width; x++) {
+                const i = (y * c.width + x) * 4;
+                if (data[i] < 200 && data[i+1] < 200 && data[i+2] < 200) { has = true; break; }
+              }
+            }
+            if (has) linesWithInk++;
+          }
+          const huge = computePreviewLayout('가'.repeat(800), c.width, 56, 4, 130);
+          return { chars: Array.from(text).length, w: c.width, h: c.height, layoutH: layout.height, lines: layout.lines,
+                   clipped: layout.clipped, meta: document.getElementById('preview-meta').textContent,
+                   linesWithInk, lastInkY, huge: { lines: huge.lines, height: huge.height, clipped: huge.clipped } };
+        }""")
+        qpg.evaluate(r"""() => {
+          const el = document.getElementById('preview-text');
+          el.value = '가'.repeat(800);
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+        }"""); qpg.wait_for_timeout(600)
+        b1cap = qpg.evaluate(r"""() => ({ h: document.getElementById('preview-canvas').height,
+          meta: document.getElementById('preview-meta').textContent })""")
+        ck.check("JAMO-23 B1 미리보기 1200px 상한 제거: 392자(24줄) 캔버스 높이 1800px 로 동적 확장 · 24줄 전부 하단(>1200px)까지 렌더 · 4096px 안전 상한 초과 시 4096px 제한 + 메타에 잘림 안내",
+                 b1["chars"] == 392 and b1["lines"] >= 20 and b1["h"] == b1["layoutH"]
+                 and 1200 < b1["h"] <= 4096 and b1["clipped"] is False
+                 and b1["linesWithInk"] == b1["lines"] and b1["lastInkY"] > 1200
+                 and b1["meta"].endswith(f'{b1["lines"]}줄')
+                 and b1["huge"]["height"] == 4096 and b1["huge"]["clipped"] is True and b1["huge"]["lines"] > 50
+                 and b1cap["h"] == 4096 and "초과분 잘림" in b1cap["meta"],
+                 json.dumps({"b1": b1, "cap": b1cap}, ensure_ascii=False)[:380])
+
+        # --- B4: '이어서 하기' 로드 직후 #tracking-diff-note 즉시 갱신 ---
+        qpg.fill("#preview-text", "가나다")
+        qpg.locator("#preview-text").dispatch_event("input"); qpg.wait_for_timeout(160)
+        qpg.evaluate(r"""() => {
+          for (const [id, v] of [['range-tracking', '10'], ['range-preview-tracking', '12']]) {
+            const el = document.getElementById(id); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+        }"""); qpg.wait_for_timeout(750)
+        before_b4 = qpg.evaluate(r"""() => ({ note: document.getElementById('tracking-diff-note').textContent,
+          amber: document.getElementById('tracking-diff-note').classList.contains('text-amber-600') })""")
+        qpg.reload(wait_until="load", timeout=60000); qpg.wait_for_timeout(900)
+        qpg.click("#btn-resume-continue"); qpg.wait_for_timeout(900)
+        mismatch = qpg.evaluate(r"""() => ({
+          note: document.getElementById('tracking-diff-note').textContent,
+          amber: document.getElementById('tracking-diff-note').classList.contains('text-amber-600'),
+          pv: document.getElementById('range-preview-tracking').value,
+          font: document.getElementById('range-tracking').value,
+          pvVal: document.getElementById('val-preview-tracking').textContent,
+          fontVal: document.getElementById('val-tracking').textContent,
+          mode: state.mode, fontName: state.fontName,
+          set: { pv: state.settings.previewTracking, font: state.settings.tracking } })""")
+        qpg.click("#btn-sync-tracking"); qpg.wait_for_timeout(750)
+        qpg.reload(wait_until="load", timeout=60000); qpg.wait_for_timeout(900)
+        qpg.click("#btn-resume-continue"); qpg.wait_for_timeout(900)
+        synced = qpg.evaluate(r"""() => ({
+          note: document.getElementById('tracking-diff-note').textContent,
+          amber: document.getElementById('tracking-diff-note').classList.contains('text-amber-600'),
+          pv: document.getElementById('range-preview-tracking').value,
+          font: document.getElementById('range-tracking').value,
+          pvVal: document.getElementById('val-preview-tracking').textContent,
+          fontVal: document.getElementById('val-tracking').textContent,
+          set: { pv: state.settings.previewTracking, font: state.settings.tracking } })""")
+        ck.check("JAMO-23 B4 '이어서 하기' 프로젝트 로드 직후 #tracking-diff-note 즉시 갱신: 미동기(미리보기 12px·출력 10) 로드 → 차이 있음+amber · 동기화(10px·10) 로드 → 동기화됨 · 슬라이더·라벨과 일치",
+                 before_b4["note"] == "미리보기 자간 12px · 출력 폰트 자간 10 (차이 있음 · 동기화 권장)" and before_b4["amber"] is True
+                 and mismatch["note"] == "미리보기 자간 12px · 출력 폰트 자간 10 (차이 있음 · 동기화 권장)"
+                 and mismatch["amber"] is True and mismatch["pv"] == "12" and mismatch["font"] == "10"
+                 and mismatch["pvVal"] == "12px" and mismatch["fontVal"] == "10"
+                 and mismatch["mode"] == "preview" and mismatch["fontName"] == "Polish2026"
+                 and mismatch["set"] == {"pv": 12, "font": 10}
+                 and synced["note"] == "미리보기 자간 10px · 출력 폰트 자간 10 (동기화됨)"
+                 and synced["amber"] is False and synced["pv"] == "10" and synced["font"] == "10"
+                 and synced["pvVal"] == "10px" and synced["fontVal"] == "10"
+                 and synced["set"] == {"pv": 10, "font": 10},
+                 json.dumps({"before": before_b4, "mismatch": mismatch, "synced": synced}, ensure_ascii=False)[:400])
+        qctx.close()
+        errs.extend(e23); warns.extend(w23)
 
         report["journey"] = journey
         jctx.close()
