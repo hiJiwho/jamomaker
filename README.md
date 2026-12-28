@@ -22,7 +22,7 @@ vendor/
 ```
 - v5.7 까지 jsDelivr CDN(3개)과 Google Fonts(Inter/Noto Sans KR)에서 받던 외부 자원을 모두 위 `vendor/` 로 내장했습니다(감사 기록: `vendor/LICENSES.md`).
 - 한글 서체는 기기 OS 폰트(Apple SD Gothic Neo · Malgun Gothic · Noto Sans KR/CJK KR · system-ui)로 자동 대체됩니다.
-- 서비스워커는 같은 출처의 GET 요청만 가로채며, 외부(cross-origin) 요청·비-GET 요청은 건드리지 않습니다. `CACHE_NAME`(`jamomaker-v5.10-static-r1`)을 올리면 이전 캐시가 정리됩니다.
+- 서비스워커는 같은 출처의 GET 요청만 가로채며, 외부(cross-origin) 요청·비-GET 요청은 건드리지 않습니다. `CACHE_NAME`(`jamomaker-v5.11-static-r1`)을 올리면 이전 캐시가 정리됩니다.
 - **JAMO-17 새 버전 알림 배너**: 새 `sw.js` 는 설치 후 자동으로 `skipWaiting` 하지 않고 `waiting` 상태로 대기합니다. 페이지(v5.10+)는 이를 감지해 하단 배너("새 버전이 준비됐어요 · 새로고침")를 띄우고, [새로고침] 을 누르면 `SKIP_WAITING` 메시지 → 새 워커 활성화(`controllerchange`) → 리로드합니다. 배너 UI 가 없는 구버전 페이지에서는 핑 응답(ping) 이 없어 새 워커가 잠시 뒤 자동으로 `skipWaiting` 합니다(기존 자동 업데이트 동작 유지).
 
 ## 자동 검증 하네스
@@ -37,6 +37,11 @@ python3 scripts/verify_jamomaker.py --html index.html --out verify_out
 검증 항목: 앱 로드 콘솔 warning/error 0 · 기본 프리셋 19초성/21중성/28종성(겹받침 포함)/호환 자모 51자 빈 글리프 0 · 11,172자 분해↔조합 및 성분 완전성 · 11,172자 TTF/OTF 의 `cmap`(11,330자)·`head`(54B)·체크섬·`JAMO` 테이블 정합 · OMR 회전 샘플(90°/180°) 자동 보정과 스캔 글리프 윤곽 품질 · **스캔 마스크 128×128 및 윤곽-마스크 Dice 충실도** · **전체 OTF/TTF 빌드 가속** · **모바일 390×844 / 초소형 320×568 / 가로모드 844×390 6개 화면 반응형** · **Tailwind 정적 인라인 CSS** · **buildGlyphData 캐시/단일 패스 패킹 · 빌드 UX** · **JAMO-15: 외부 CDN 참조 0 · vendor 4종 SHA-256 · manifest/sw.js/아이콘 정적 검사 · 외부 요청 100% 차단(오프라인) 상태에서 홈·셋업 QR·패드·11,172자 TTF/OTF·A4 PDF·OMR 스캔 전부 동작 + 콘솔 warning/error 0 · PWA 서비스워커 등록·프리캐시·오프라인 재접속** · **JAMO-16: 6개 화면 접근성 감사(접근성 이름·라벨·캔버스 role/이름·WCAG AA 대비·aria-live·focus-visible 포커스 링·빈 이름 안내)** · **JAMO-17: sw.js waiting/`SKIP_WAITING` · 하단 새 버전 배너(첫 방문 미표시 → r2 배포 시 대기·배너 → 원클릭 리로드·옛 캐시 삭제 · 구버전 페이지 자동 skipWaiting 폴백 · 320px 레이아웃 · 배너 접근성)** · **JAMO-18: 실전 완주 여정(홈→새 폰트(Enter)→패드 포인터 드로잉(Ctrl+Z·←/→)→작업 단계 내비→A4 PDF→OMR 36자→미리보기 PNG/SVG→`.jamo.ttf`/`.jamo.otf`(Ctrl+Enter)→재임포트(패드 획·스캔 36키 복원)→홈 최근 프로젝트 이어서 작업→새 프로젝트 잔재 0)** · **JAMO-19: 실시간 미리보기(1280×720 · 문장 입력 · 겹받침·숫자·문장부호 샘플 · 크기/자간/줄간격 슬라이더 · 라이트/다크 · 자동 높이 · PNG/SVG)** · **JAMO-20: 모바일 터치 UX(390×844 · touch-action none · 실제 터치 드로잉 · 핀치 두 번째 손가락 무시 · 스크롤/줌 방어 · pointercancel 취소 · 우클릭/제스처 차단)** · **JAMO-21: 5단계 진행(1/5~5/5) + 이어쓰기 복원 배너(새로고침 · 이어서 하기 · Escape/✕ 닫기 · pagehide 즉시 저장 · 모바일 390px)** · **v5.10 버전 통일**.
 결과는 `verify_out/verify_report.json` 에 저장되고, 실패가 있으면 exit code 1 로 끝납니다.
 Linux 에서 Chromium 시스템 라이브러리가 없으면 `JAMOMAKER_SYSROOT` 환경변수에 sysroot 경로를 지정하세요.
+
+## v5.11 변경 요약
+- **JAMO-22 미리보기·폰트 자간 UX**: 미리보기 자간과 출력 폰트 자간 차이를 실시간 안내(`#tracking-diff-note`)하고, 원클릭 동기화(`#btn-sync-tracking`)·기본값 복원(`#btn-reset-preview-style`) 버튼을 추가했습니다.
+- **JAMO-22 내장 폰트 검증 카드 (`@font-face` 비교)**: 다운로드 없이 현재 설정으로 서브셋 폰트를 메모리 빌드해 `FontFace` API로 실제 브라우저 `@font-face` 렌더링 결과를 캔버스 아래에서 바로 비교합니다.
+- **버전 통일**: `index.html` · `sw.js` (`jamomaker-v5.11-static-r1`) · `scripts/verify_jamomaker.py` 버전 표기를 `v5.11`로 갱신했습니다.
 
 ## v5.10 (트랙 97) 변경 요약
 - **JAMO-19 실시간 미리보기 고도화**: 미리보기 화면에 **크기(28~96px)·자간(-4~24px)·줄간격(110~220%)** 슬라이더와 **라이트/다크** 미리보기를 추가했습니다. `겹받침·기호` 샘플 버튼(닭·값·삶·넓다·핥다·여덟 + 0123456789 + ~!@#$%^&*())으로 설치 전에 겹받침·숫자·문장부호를 바로 확인할 수 있고, 긴 문장은 줄바꿈을 먼저 계산해 **캔버스 높이가 자동으로 늘어나** 잘리지 않습니다(최소 320px, 최대 1200px). 다크 미리보기는 배경 `#0f172a`·밝은 잉크로 그리고 스캔 글리프(흑백 마스크)는 자동 반전해 보여줍니다. PNG/SVG 저장도 현재 캔버스 크기를 그대로 반영합니다.

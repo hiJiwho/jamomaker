@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-jamomaker v5 자동 검증 하네스 (트랙 97 · v5.9 142체크 계승 + JAMO-19/20/21, v5.10)
+jamomaker v5 자동 검증 하네스 (트랙 97 · v5.9 142체크 계승 + JAMO-19/20/21, v5.11)
 =============================================================
 한 번의 명령으로 아래를 전부 검증한다.
 
   0. 정적: JAMO-13 인라인 Tailwind CSS · JAMO-15 외부 CDN 참조 0 · vendor/ 내장 4종(해시) ·
-     manifest.webmanifest · sw.js(안전 same-origin GET cache-first) · PWA 아이콘 · 버전 문자열 v5.10 통일
+     manifest.webmanifest · sw.js(안전 same-origin GET cache-first) · PWA 아이콘 · 버전 문자열 v5.11 통일
      + JAMO-17(sw.js waiting/message SKIP_WAITING · 페이지 하단 배너) · JAMO-18(작업 단계 내비 · 홈 최근 프로젝트 ·
        스캔 아카이브 · 키보드 단축키) · JAMO-19(미리보기 크기/자간/줄간격·다크/라이트) · JAMO-20(터치·핀치 방어) ·
        JAMO-21(5단계 1/5~5/5 진행 · 이어쓰기 복원 배너) 정적 검사
-  1. 앱 로드(콘솔 warning/error 0) + 버전 표기(v5.10)
+  1. 앱 로드(콘솔 warning/error 0) + 버전 표기(v5.11)
   2. 기본 프리셋 자모 전수 존재: 19초성 · 21중성 · 28종성(겹받침 포함) · 호환 자모 51자
   3. 11,172자 한글 음절: 분해→조합 라운드트립 + 글리프 비어있음 0 +
      "음절 윤곽 수 = 초성 + 중성 + 종성 윤곽 수" 성분 완전성 전수 검사
@@ -665,14 +665,14 @@ def main():
              and _png_size(repo_dir / "icons/icon-512.png") == [512, 512]
              and _png_size(repo_dir / "icons/icon-maskable-512.png") == [512, 512],
              "icons/ 3 PNG")
-    v59_hits = html_text.count("v5.10")
+    v59_hits = html_text.count("v5.11")
     v58_hits = html_text.count("v5.8")
-    sw_v59 = ("jamomaker-v5.10-static-r1" in sw_txt) if sw_path.is_file() else False
-    ck.check("v5.10 버전 통일 (index.html v5.8 문자열 0회 · v5.10 3곳 이상: 타이틀·헤더 배지·PDF 푸터 · sw.js CACHE_NAME v5.10)",
-             v58_hits == 0 and v59_hits >= 3 and "자모메이커 v5.10" in html_text and sw_v59,
-             f"v5.10={v59_hits} v5.8={v58_hits} sw_v59={sw_v59}")
+    sw_v59 = ("jamomaker-v5.11-static-r1" in sw_txt) if sw_path.is_file() else False
+    ck.check("v5.11 버전 통일 (index.html v5.8 문자열 0회 · v5.11 3곳 이상: 타이틀·헤더 배지·PDF 푸터 · sw.js CACHE_NAME v5.11)",
+             v58_hits == 0 and v59_hits >= 3 and "자모메이커 v5.11" in html_text and sw_v59,
+             f"v5.11={v59_hits} v5.8={v58_hits} sw_v59={sw_v59}")
 
-    # --- JAMO-17 (v5.10) 정적: waiting/SKIP_WAITING 서비스워커 + 하단 배너 ---
+    # --- JAMO-17 (v5.11) 정적: waiting/SKIP_WAITING 서비스워커 + 하단 배너 ---
     sw17 = {}
     if sw_path.is_file():
         sw_txt17 = sw_path.read_text(encoding="utf-8")
@@ -688,7 +688,7 @@ def main():
             "message_skip_waiting": ("'SKIP_WAITING'" in msg_body) and ("self.skipWaiting()" in msg_body),
             "no_auto_skip_on_install": not re.search(r"event\.waitUntil\([^;]*self\.skipWaiting\(\)\s*;\s*\}" , inst_body or ""),
         }
-    ck.check("JAMO-17 sw.js 새 버전 대기·메시지: install 은 배너 응답이 없을 때만 skipWaiting(ping 폴백) · message 'SKIP_WAITING' → skipWaiting() · CACHE_NAME v5.10",
+    ck.check("JAMO-17 sw.js 새 버전 대기·메시지: install 은 배너 응답이 없을 때만 skipWaiting(ping 폴백) · message 'SKIP_WAITING' → skipWaiting() · CACHE_NAME v5.11",
              all(sw17.get(k) for k in ("install_guarded_skip", "ping_fallback", "message_skip_waiting")),
              json.dumps(sw17, ensure_ascii=False)[:260])
     page17 = {
@@ -706,7 +706,7 @@ def main():
     ck.check("JAMO-17 index.html 새 버전 배너 정적: #sw-update-banner · '새 버전이 준비됐어요' · [새로고침]·닫기 버튼 · SKIP_WAITING postMessage · controllerchange 리로드 · updatefound/https 가드",
              all(page17.values()), json.dumps(page17, ensure_ascii=False)[:260])
 
-    # --- JAMO-18 (v5.10) 정적: 작업 단계 내비 · 홈 최근 프로젝트 · 스캔 아카이브 · 키보드 단축키 ---
+    # --- JAMO-18 (v5.11) 정적: 작업 단계 내비 · 홈 최근 프로젝트 · 스캔 아카이브 · 키보드 단축키 ---
     page18 = {
         "workflow_nav": ('id="workflow-nav"' in html_text) and all(f'data-wf="{w}"' in html_text for w in ("pad", "pdf", "scan", "preview")),
         "workflow_css": (".wf-tab" in html_text) and (".wf-tab.active" in html_text),
@@ -724,7 +724,7 @@ def main():
     ck.check("JAMO-18 정적: 작업 단계 내비(#workflow-nav 4탭) · 홈 최근 프로젝트 이어서 작업 · 스캔 아카이브(scanned) · 프로젝트 초기화 · 키보드 단축키(Enter·Ctrl+Enter·KeyZ)와 힌트",
              all(page18.values()), json.dumps(page18, ensure_ascii=False)[:300])
 
-    # --- JAMO-19 (v5.10) 정적: 실시간 미리보기 크기·자간·줄간격 + 라이트/다크 + 겹받침 샘플 + 자동 높이 ---
+    # --- JAMO-19 (v5.11) 정적: 실시간 미리보기 크기·자간·줄간격 + 라이트/다크 + 겹받침 샘플 + 자동 높이 ---
     page19 = {
         "sliders": all(f'id="{i}"' in html_text for i in ("range-preview-size", "range-preview-tracking", "range-preview-line")),
         "slider_values": all(f'id="{i}"' in html_text for i in ("val-preview-size", "val-preview-tracking", "val-preview-line")),
@@ -749,7 +749,7 @@ def main():
     ck.check("JAMO-19 정적: 미리보기 크기/자간/줄간격 슬라이더(28~96px·-4~24px·110~220%) · 라이트/다크 버튼(aria-pressed) · 겹받침·기호 샘플 · 자동 높이·다크 잉크/스캔 반전",
              all(page19.values()), json.dumps(page19, ensure_ascii=False)[:320])
 
-    # --- JAMO-20 (v5.10) 정적: 터치 그리기·스크롤/핀치 줌 충돌 방지 ---
+    # --- JAMO-20 (v5.11) 정적: 터치 그리기·스크롤/핀치 줌 충돌 방지 ---
     page20 = {
         "draw_touch_action": (".draw-surface { touch-action: none;" in html_text),
         "draw_user_select": ("-webkit-user-select: none; user-select: none; -webkit-touch-callout: none;" in html_text),
@@ -766,7 +766,21 @@ def main():
     ck.check("JAMO-20 정적: touch-action none(패드·스캔 캔버스)+manipulation(버튼) · isPrimary/좌클릭 가드 · activePadPointerId 1포인터 · pointercancel 획 취소 · coalesced · gesture/contextmenu 차단",
              all(page20.values()), json.dumps(page20, ensure_ascii=False)[:320])
 
-    # --- JAMO-21 (v5.10) 정적: 5단계 진행(1/5~5/5) + 이어쓰기 복원 배너 ---
+    # --- JAMO-22 (v5.11) 정적: 미리보기/폰트 자간 동기화 UX + @font-face 검증 카드 ---
+    has_jamo22 = all(k in html_text for k in (
+        'id="btn-sync-tracking"',
+        'id="btn-reset-preview-style"',
+        'id="tracking-diff-note"',
+        'id="fontface-verify-card"',
+        'id="btn-verify-fontface"',
+        'id="fontface-sample-output"',
+        'function updateTrackingSyncNote(',
+        'async function verifyFontFacePreview(',
+    ))
+    ck.check("JAMO-22 정적: 미리보기·폰트 자간 동기화 버튼/상태표시 + @font-face 검증 카드 존재",
+             has_jamo22, "tracking sync & @font-face verify card")
+
+    # --- JAMO-21 (v5.11) 정적: 5단계 진행(1/5~5/5) + 이어쓰기 복원 배너 ---
     page21 = {
         "stage_progress": ('id="stage-progress"' in html_text) and ('id="stage-progress-text"' in html_text)
                          and (html_text.count('class="stage-dot"') == 5),
@@ -801,9 +815,9 @@ def main():
         title = pg.title()
         ck.check("앱 로드 오류 0 (console.error/pageerror)", len(errs) == 0, str(errs[:3]))
         ck.check("JAMO-13 로드 콘솔 warning 0 (Tailwind Play CDN 프로덕션 경고 제거)", len(warns) == 0, str(warns[:3]))
-        ck.check("타이틀 버전 v5.10", "v5.10" in title, title)
-        ck.check("헤더 버전 배지 v5.10", pg.locator("header").inner_text().find("v5.10") >= 0 or
-                 pg.evaluate("document.body.innerText.includes('v5.10')"), "header badge")
+        ck.check("타이틀 버전 v5.11", "v5.11" in title, title)
+        ck.check("헤더 버전 배지 v5.11", pg.locator("header").inner_text().find("v5.11") >= 0 or
+                 pg.evaluate("document.body.innerText.includes('v5.11')"), "header badge")
 
         # ------------------------------------------------------------------
         print("[2] 기본 프리셋 자모 전수 존재 (JAMO-06)", flush=True)
@@ -1344,7 +1358,7 @@ def main():
         })""")
         report["offline_boot"] = off_boot
         ck.check("JAMO-15 오프라인 부팅: 외부 요청 차단 상태에서 로드 · 로컬 라이브러리 3종(qrcode·jsQR·jsPDF) · 인라인 CSS · Inter 폰트",
-                 ("v5.10" in off_boot["title"]) and off_boot["qrcode"] == "function" and off_boot["jsQR"] == "function"
+                 ("v5.11" in off_boot["title"]) and off_boot["qrcode"] == "function" and off_boot["jsQR"] == "function"
                  and off_boot["jspdf"] is True and off_boot["cssRules"] >= 200 and off_boot["homeVisible"]
                  and any(f.startswith("Inter:loaded") for f in off_boot["fontFaces"]) and len(oext) == 0,
                  f"ext_blocked={len(oext)} boot={json.dumps(off_boot, ensure_ascii=False)[:240]}")
@@ -1598,7 +1612,7 @@ def main():
                 srv.shutdown()
 
         # ------------------------------------------------------------------
-        # [9b] JAMO-17 (v5.10): 서비스워커 새 버전 waiting → 하단 배너 → 원클릭 SKIP_WAITING + 리로드
+        # [9b] JAMO-17 (v5.11): 서비스워커 새 버전 waiting → 하단 배너 → 원클릭 SKIP_WAITING + 리로드
         # ------------------------------------------------------------------
         print("[9b] JAMO-17 서비스워커 업데이트 배너 (임시 사본에서 sw.js r2 배포 → waiting → 배너 → 새로고침)", flush=True)
         pwa_tmp_root = Path(tempfile.mkdtemp(prefix="jamo_v59_pwa_"))
@@ -1653,15 +1667,15 @@ def main():
             upg.wait_for_timeout(800)
             first17_banner_hidden = upg.evaluate("() => { const b = document.getElementById('sw-update-banner'); return b ? b.classList.contains('hidden') : null; }")
             report["jamo17_first"] = {"sw": first17, "bannerHidden": first17_banner_hidden}
-            ck.check("JAMO-17 첫 방문(v5.10 r1): SW 활성·제어·프리캐시 10개 · 첫 설치에는 배너를 띄우지 않음",
+            ck.check("JAMO-17 첫 방문(v5.11 r1): SW 활성·제어·프리캐시 10개 · 첫 설치에는 배너를 띄우지 않음",
                      bool(first17) and first17.get("ctl") is True and first17.get("count", 0) >= 10
-                     and first17.get("keys") == ["jamomaker-v5.10-static-r1"] and first17.get("waiting") is False
+                     and first17.get("keys") == ["jamomaker-v5.11-static-r1"] and first17.get("waiting") is False
                      and first17_banner_hidden is True,
                      json.dumps(report["jamo17_first"], ensure_ascii=False)[:280])
 
             # 배포 시뮬레이션 — 서버 사본의 sw.js 를 r2 로 교체한다 (저장소 원본 무수정)
             sw_src17 = (site17 / "sw.js").read_text(encoding="utf-8")
-            sw_r2_17 = sw_src17.replace("'jamomaker-v5.10-static-r1'", "'jamomaker-v5.10-static-r2'") + "\n// JAMO-17 verify: r2 update\n"
+            sw_r2_17 = sw_src17.replace("'jamomaker-v5.11-static-r1'", "'jamomaker-v5.11-static-r2'") + "\n// JAMO-17 verify: r2 update\n"
             (site17 / "sw.js").write_text(sw_r2_17, encoding="utf-8")
             upg.evaluate("async () => { const reg = await navigator.serviceWorker.getRegistration(); await reg.update(); return true; }")
 
@@ -1707,8 +1721,8 @@ def main():
               if (!reg || !reg.active || reg.active.state !== 'activated') return null;
               if (reg.waiting || reg.installing) return null;
               const keys = (await caches.keys()).sort();
-              if (keys.indexOf('jamomaker-v5.10-static-r1') >= 0) return null;
-              if (keys.indexOf('jamomaker-v5.10-static-r2') < 0) return null;
+              if (keys.indexOf('jamomaker-v5.11-static-r1') >= 0) return null;
+              if (keys.indexOf('jamomaker-v5.11-static-r2') < 0) return null;
               const b = document.getElementById('sw-update-banner');
               return { active: reg.active.state, waiting: false, ctl: !!navigator.serviceWorker.controller, keys,
                        bannerHidden: b ? b.classList.contains('hidden') : null,
@@ -1730,7 +1744,7 @@ def main():
             ck.check("JAMO-17 [새로고침] 원클릭: SKIP_WAITING → 새 SW 활성 → controllerchange 리로드 · 옛 캐시(r1) 삭제·r2만 유지 · 배너 숨김 · 콘솔 0",
                      bool(reloaded17) and bool(after17) and after17.get("markerGone") is True
                      and after17.get("bannerHidden") is True and after17.get("ctl") is True
-                     and after17.get("keys") == ["jamomaker-v5.10-static-r2"]
+                     and after17.get("keys") == ["jamomaker-v5.11-static-r2"]
                      and len(uerr) == 0 and len(uwarn) == 0,
                      json.dumps(report["jamo17_after"], ensure_ascii=False)[:400])
 
@@ -1769,8 +1783,8 @@ def main():
               if (reg.installing || reg.waiting) return null;
               if (!reg.active || reg.active.state !== 'activated') return null;
               const keys = (await caches.keys()).sort();
-              if (keys.indexOf('jamomaker-v5.10-static-r2') < 0) return null;
-              if (keys.indexOf('jamomaker-v5.10-static-r1') >= 0) return null;
+              if (keys.indexOf('jamomaker-v5.11-static-r2') < 0) return null;
+              if (keys.indexOf('jamomaker-v5.11-static-r1') >= 0) return null;
               return { keys, ctl: !!navigator.serviceWorker.controller };
             }""")
 
@@ -1828,7 +1842,7 @@ def main():
             shutil.rmtree(pwa_tmp_root, ignore_errors=True)
 
         # ------------------------------------------------------------------
-        # [10] JAMO-18 (v5.10): 실전 사용자 여정 완주 QA
+        # [10] JAMO-18 (v5.11): 실전 사용자 여정 완주 QA
         #   홈 → 새 폰트(Enter) → 패드 실제 포인터 드로잉(Ctrl+Z·←/→) → 작업 단계 내비 → A4 PDF →
         #   OMR 스캔(36자) → 미리보기(PNG/SVG) → .jamo.ttf/.jamo.otf 내보내기(Ctrl+Enter) → 재임포트 →
         #   홈 최근 프로젝트 이어서 작업 → 새 프로젝트 잔재 0 → 스캔 없는 아카이브 재임포트 시 스캔 초기화
@@ -2127,7 +2141,7 @@ def main():
                  stale_ok, json.dumps(stale_detail, ensure_ascii=False)[:320])
 
         # ------------------------------------------------------------------
-        # [11] JAMO-19 (v5.10): 실시간 미리보기 — 1280×720 · 문장(겹받침·숫자·문장부호) · 크기/자간/줄간격 · 다크/라이트
+        # [11] JAMO-19 (v5.11): 실시간 미리보기 — 1280×720 · 문장(겹받침·숫자·문장부호) · 크기/자간/줄간격 · 다크/라이트
         # ------------------------------------------------------------------
         print("[11] JAMO-19 실시간 미리보기 (1280×720 · 크기/자간/줄간격 · 라이트/다크 · 겹받침/기호 샘플)", flush=True)
         pctx19 = browser.new_context(viewport={"width": 1280, "height": 720}, accept_downloads=True)
@@ -2285,7 +2299,7 @@ def main():
         errs.extend(e19); warns.extend(w19)
 
         # ------------------------------------------------------------------
-        # [12] JAMO-20 (v5.10): 모바일 터치 그리기·스크롤/핀치 줌 충돌 방지 (390×844 · 실제 터치 이벤트)
+        # [12] JAMO-20 (v5.11): 모바일 터치 그리기·스크롤/핀치 줌 충돌 방지 (390×844 · 실제 터치 이벤트)
         # ------------------------------------------------------------------
         print("[12] JAMO-20 모바일 터치 그리기·핀치 줌 방어 (390×844 · CDP 터치)", flush=True)
         tctx = browser.new_context(viewport={"width": 390, "height": 844}, accept_downloads=True, is_mobile=True, has_touch=True)
@@ -2405,7 +2419,7 @@ def main():
         errs.extend(e20); warns.extend(w20)
 
         # ------------------------------------------------------------------
-        # [13] JAMO-21 (v5.10): 5단계 진행(1/5~5/5) + 이어쓰기 복원 배너
+        # [13] JAMO-21 (v5.11): 5단계 진행(1/5~5/5) + 이어쓰기 복원 배너
         # ------------------------------------------------------------------
         print("[13] JAMO-21 5단계 진행(1/5~5/5) + 이어쓰기 복원 배너 (저장→새로고침→이어서 하기)", flush=True)
         rctx = browser.new_context(viewport={"width": 1280, "height": 950}, accept_downloads=True)
