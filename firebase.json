@@ -1,30 +1,53 @@
 {
-  "hosting": {
-    "site": "jamo",
-    "public": ".",
-    "ignore": [
-      "firebase.json",
-      "README.md",
-      "**/.*",
-      "**/node_modules/**",
-      "**/scripts/**",
-      "**/verify_out/**"
-    ],
-    "headers": [
-      {
-        "source": "/sw.js",
-        "headers": [
-          { "key": "Cache-Control", "value": "no-cache, max-age=0" },
-          { "key": "Service-Worker-Allowed", "value": "/" }
-        ]
-      },
-      {
-        "source": "/manifest.webmanifest",
-        "headers": [
-          { "key": "Content-Type", "value": "application/manifest+json; charset=utf-8" },
-          { "key": "Cache-Control", "value": "no-cache, max-age=0" }
-        ]
-      }
-    ]
-  }
+  "hosting": [
+    {
+      "target": "jamo-main",
+      "public": ".",
+      "ignore": [
+        "firebase.json",
+        "README.md",
+        "**/.*",
+        "**/node_modules/**",
+        "**/scripts/**",
+        "**/verify_out/**",
+        "**/legacy_redirect/**",
+        "**/docs/**"
+      ],
+      "headers": [
+        {
+          "source": "/sw.js",
+          "headers": [
+            { "key": "Cache-Control", "value": "no-cache, max-age=0" },
+            { "key": "Service-Worker-Allowed", "value": "/" }
+          ]
+        },
+        {
+          "source": "/manifest.webmanifest",
+          "headers": [
+            { "key": "Content-Type", "value": "application/manifest+json; charset=utf-8" },
+            { "key": "Cache-Control", "value": "no-cache, max-age=0" }
+          ]
+        }
+      ]
+    },
+    {
+      "target": "jamo-legacy",
+      "public": "legacy_redirect",
+      "ignore": [
+        "**/.*"
+      ],
+      "redirects": [
+        {
+          "source": "/:path*",
+          "destination": "https://jamo.753210.xyz/:path",
+          "type": 301
+        },
+        {
+          "source": "/",
+          "destination": "https://jamo.753210.xyz/",
+          "type": 301
+        }
+      ]
+    }
+  ]
 }

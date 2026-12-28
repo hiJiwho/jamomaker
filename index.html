@@ -610,7 +610,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
 
     const STORE_PROJECTS_KEY = 'jamomaker_v5_projects';
     const STORE_ACTIVE_KEY = 'jamomaker_v5_active_id';
-    const BASE_DEPLOY_URL = 'https://jamo.web.app/';
+    const BASE_DEPLOY_URL = (typeof location !== 'undefined' && /^https?:$/.test(location.protocol) && location.hostname !== 'jamo.web.app') ? (location.origin + '/') : 'https://jamo.753210.xyz/';
 
     // =========================================================================
     // 2. PRESET STROKES (REUSED FROM v4)
