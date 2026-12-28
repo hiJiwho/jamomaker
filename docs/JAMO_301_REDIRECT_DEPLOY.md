@@ -15,21 +15,21 @@
 ## 2. 배포 순서
 
 ```bash
-# 1) 신규 Firebase Hosting 사이트 생성 (프로젝트 ID는 실제 프로젝트로 치환)
-firebase hosting:sites:create jamo-753210
+# 1) 신규 Firebase Hosting 사이트 생성 (프로젝트 jiwhopark)
+firebase hosting:sites:create jamo-753210 --project jiwhopark
 
-# 2) 로컬 타깃 매핑 (.firebaserc.example 참고)
-firebase target:apply hosting jamo-main jamo-753210
-firebase target:apply hosting jamo-legacy jamo
+# 2) 로컬 타깃 매핑 (.firebaserc.example 참고 — jamomaker 저장소에는 .firebaserc가 없으므로 각 명령에 --project jiwhopark를 붙임)
+firebase target:apply hosting jamo-main jamo-753210 --project jiwhopark
+firebase target:apply hosting jamo-legacy jamo --project jiwhopark
 
 # 3) 먼저 신규 메인 사이트(jamo-main) 배포 — 커스텀 도메인 연결 전에 콘텐츠 준비
-firebase deploy --only hosting:jamo-main
+firebase deploy --project jiwhopark --only hosting:jamo-main
 
 # 4) jamo.753210.xyz 커스텀 도메인 연결 및 SSL 활성화 완료 확인 (아래 §3 체크리스트)
 curl -I https://jamo.753210.xyz/
 
 # 5) jamo.753210.xyz가 정상 200 OK를 반환하는 것을 확인한 뒤, 레거시 301 사이트 배포
-firebase deploy --only hosting:jamo-legacy
+firebase deploy --project jiwhopark --only hosting:jamo-legacy
 ```
 
 > **주의**: 반드시 `jamo.753210.xyz`가 정상 `200 OK` + 유효한 TLS 인증서로 응답하는 것을 확인한 뒤에 `hosting:jamo-legacy`를 배포하세요.
@@ -94,5 +94,6 @@ export default {
 ## 6. 롤백 절차
 
 `jamo.753210.xyz`에 장애가 발생해 즉시 `jamo.web.app`으로 복구해야 하는 경우:
-1. `git checkout main -- firebase.json`으로 단일 `jamo` 사이트 설정 복원.
-2. `firebase deploy --only hosting:jamo` 실행 → `jamo.web.app`이 즉시 앱 콘텐츠를 다시 서빙합니다.
+1. `git revert <#9 머지 커밋>`으로 단일 `jamo` 사이트 설정 복원. (또는 `git show 9b75019eb0:firebase.json > firebase.json`으로 #9 이전 `firebase.json`을 덮어쓴 뒤 커밋)
+   - ※ `git checkout main -- firebase.json`은 #9 머지 이후에는 `main`과 작업 트리가 같아 아무것도 바꾸지 않는 no-op이라 무효입니다.
+2. `firebase deploy --project jiwhopark --only hosting:jamo` 실행 → `jamo.web.app`이 즉시 앱 콘텐츠를 다시 서빙합니다.
