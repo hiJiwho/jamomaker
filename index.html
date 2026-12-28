@@ -4413,8 +4413,12 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
         const name = rawName.replace(/[^a-zA-Z0-9가-힣_-]/g, '') || 'MyJamoFont';
         const fmt = document.querySelector('input[name="fontfmt"]:checked').value;
         const t0 = performance.now();
-        const glyphItems = await buildGlyphData(true, null);
-        const jamoBytes = buildEmbeddedJamoPayload(name);
+        const sampleText = (document.getElementById('preview-text').value || '안녕하세요! 내 손글씨 폰트');
+        const sample = sampleText.split('\n')[0];
+        const charSet = new Set([' ', ...Array.from(sampleText.replace(/\r?\n/g, ''))]);
+        const glyphItems = [makeNotdefGlyphData()];
+        for (const ch of charSet) glyphItems.push(buildGlyphData(ch));
+        const jamoBytes = getEmbeddedProjectBytes();
         const buf = fmt === 'otf'
           ? compileOpenTypeBuffer(name, glyphItems, jamoBytes)
           : compileTrueTypeBuffer(name, glyphItems, jamoBytes);
@@ -4436,7 +4440,6 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
           document.fonts.add(ff);
           _activeVerifyFontFace = ff;
         }
-        const sample = (document.getElementById('preview-text').value || '안녕하세요! 내 손글씨 폰트').split('\n')[0];
         outEl.style.fontFamily = `'${family}', sans-serif`;
         outEl.style.letterSpacing = `${Number(state.settings.previewTracking ?? 4) * 0.25}px`;
         outEl.style.lineHeight = `${Number(state.settings.previewLineHeight ?? 130)}%`;

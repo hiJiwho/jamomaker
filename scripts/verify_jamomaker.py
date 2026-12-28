@@ -2295,6 +2295,46 @@ def main():
                  and len(e19) == 0 and len(w19) == 0,
                  json.dumps({"w": m76["w"], "h": m76["h"], "svg": os.path.getsize(svg19_path), "png": os.path.getsize(png19_path),
                              "errs": e19[:2], "warns": w19[:2]}, ensure_ascii=False)[:300])
+        # JAMO-22 (v5.11): 인터랙티브 자간 동기화·기본값·@font-face 클릭 검증
+        ppg19.evaluate("""() => {
+          const el = document.getElementById('range-tracking');
+          el.value = '12';
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+        }""")
+        ppg19.click("#btn-sync-tracking")
+        sync22 = ppg19.evaluate("""() => ({
+          pvTrack: document.getElementById('range-preview-tracking').value,
+          fTrack: document.getElementById('range-tracking').value,
+          note: document.getElementById('tracking-diff-note').textContent,
+        })""")
+        ppg19.click("#btn-reset-preview-style")
+        reset22 = ppg19.evaluate("""() => ({
+          size: document.getElementById('range-preview-size').value,
+          track: document.getElementById('range-preview-tracking').value,
+          line: document.getElementById('range-preview-line').value,
+        })""")
+        ppg19.click("#btn-verify-fontface")
+        ppg19.wait_for_function("""() => {
+          const t = (document.getElementById('fontface-verify-status')?.textContent || '');
+          return t.includes('검증 완료') || t.includes('실패');
+        }""", timeout=30000)
+        ff22 = ppg19.evaluate("""() => {
+          const out = document.getElementById('fontface-sample-output');
+          const loaded = Array.from(document.fonts || []).some(f => f.family.replace(/['"]/g, '') === 'JamoVerifyPreview' && f.status === 'loaded');
+          return {
+            status: document.getElementById('fontface-verify-status').textContent,
+            meta: document.getElementById('fontface-verify-meta').textContent,
+            visible: !out.classList.contains('hidden'),
+            textLen: (out.textContent || '').trim().length,
+            loaded,
+          };
+        }""")
+        ck.check("JAMO-22 인터랙티브: 자간 동기화 클릭(12) · 기본값 복원(56/4/130) · @font-face 검증 버튼 클릭(실제 FontFace loaded · 출력 가시 · 메타 표시)",
+                 sync22["pvTrack"] == "12" and sync22["fTrack"] == "12" and "동기화됨" in sync22["note"]
+                 and reset22["size"] == "56" and reset22["track"] == "4" and reset22["line"] == "130"
+                 and "검증 완료" in ff22["status"] and ff22["visible"] and ff22["textLen"] > 0
+                 and ff22["loaded"] and ".jamo." in ff22["meta"] and "글리프" in ff22["meta"],
+                 json.dumps({"sync": sync22, "reset": reset22, "ff": ff22}, ensure_ascii=False)[:350])
         pctx19.close()
         errs.extend(e19); warns.extend(w19)
 
