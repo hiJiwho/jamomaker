@@ -1,4 +1,4 @@
-/* 자모메이커 v5.10 — JAMO-15 오프라인 PWA + JAMO-17 새 버전 배너 서비스워커 (안전: cache-first 정적 자산만)
+/* 자모메이커 v5.11 — JAMO-15 오프라인 PWA + JAMO-17 새 버전 배너 서비스워커 (안전: cache-first 정적 자산만)
  *
  * 원칙
  *  - same-origin GET 정적 자산만 가로채 캐시합니다. 외부(cross-origin) 요청은 절대 가로채지 않습니다.
@@ -6,14 +6,14 @@
  *  - 캐시 이름에 버전을 두고, activate 에서 이전 jamomaker-* 캐시를 정리합니다.
  *  - 인터넷이 없을 때는 미리 캐시한 앱 셸(index.html · vendor · font · icons)로 앱 전체가 동작합니다.
  *
- * JAMO-17 (v5.10) 새 버전 알림 흐름
+ * JAMO-17 (v5.11) 새 버전 알림 흐름
  *  - install: 프리캐시만 하고 자동으로 skipWaiting 하지 않는다 → 새 버전은 waiting 상태로 대기한다.
- *  - 페이지(v5.10+)는 waiting 워커를 감지해 하단 배너("새 버전이 준비됐어요 · 새로고침")를 띄우고,
+ *  - 페이지(v5.11+)는 waiting 워커를 감지해 하단 배너("새 버전이 준비됐어요 · 새로고침")를 띄우고,
  *    [새로고침] 을 누르면 {type:'SKIP_WAITING'} 메시지를 보낸다 → 아래 message 핸들러가 skipWaiting().
  *  - 구버전 페이지(배너 코드 없음) 호환: install 중 클라이언트에 SW_UPDATE_PING 을 보내
  *    응답(SW_UPDATE_UI_READY)이 없으면 잠시 뒤 자동으로 skipWaiting() 한다(기존 자동 업데이트 동작 유지).
  */
-const CACHE_NAME = 'jamomaker-v5.10-static-r1';
+const CACHE_NAME = 'jamomaker-v5.11-static-r2';
 
 // install 시 미리 캐시할 앱 셸(모두 같은 출처의 정적 파일)
 const PRECACHE_URLS = [
