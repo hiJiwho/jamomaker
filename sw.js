@@ -13,7 +13,7 @@
  *  - 구버전 페이지(배너 코드 없음) 호환: install 중 클라이언트에 SW_UPDATE_PING 을 보내
  *    응답(SW_UPDATE_UI_READY)이 없으면 잠시 뒤 자동으로 skipWaiting() 한다(기존 자동 업데이트 동작 유지).
  */
-const CACHE_NAME = 'jamomaker-v5.11-static-r1';
+const CACHE_NAME = 'jamomaker-v5.11-static-r2';
 
 // install 시 미리 캐시할 앱 셸(모두 같은 출처의 정적 파일)
 const PRECACHE_URLS = [
