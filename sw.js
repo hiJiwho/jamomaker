@@ -13,7 +13,7 @@
  *  - 구버전 페이지(배너 코드 없음) 호환: install 중 클라이언트에 SW_UPDATE_PING 을 보내
  *    응답(SW_UPDATE_UI_READY)이 없으면 잠시 뒤 자동으로 skipWaiting() 한다(기존 자동 업데이트 동작 유지).
  */
-const CACHE_NAME = 'jamomaker-v5.11-static-r2';
+const CACHE_NAME = 'jamomaker-v5.11-static-r3';
 
 // install 시 미리 캐시할 앱 셸(모두 같은 출처의 정적 파일)
 const PRECACHE_URLS = [
@@ -68,7 +68,8 @@ self.addEventListener('message', (event) => {
   // JAMO-17: 페이지의 [새로고침] 버튼이 보낸 신호 → 대기 중인 새 워커를 활성화한다.
   const data = event.data;
   if (data === 'SKIP_WAITING' || (data && data.type === 'SKIP_WAITING')) {
-    self.skipWaiting();
+    // v5.12 (J-06): skipWaiting() 프로미스를 event.waitUntil 안으로 넣어 활성화 완료까지 워커 수명을 연장한다.
+    event.waitUntil(self.skipWaiting());
   }
 });
 
@@ -82,6 +83,25 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// v5.12 (J-06): 오프라인 폴백 — fetch reject 로 respondWith 가 거부되면 브라우저 네트워크 오류 화면이 뜬다.
+//  같은 출처 요청에는 항상 Response 를 돌려준다: 문서/내비게이션은 안내 HTML(503), 그 밖의 자산은 짧은 텍스트(503).
+const OFFLINE_HTML = '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>오프라인 — 자모메이커</title></head><body style="font-family:sans-serif;padding:24px;line-height:1.6"><h1 style="font-size:20px">지금은 오프라인이라 이 화면을 불러올 수 없어요</h1><p>인터넷에 연결한 뒤 새로고침해 주세요. 이미 한 번 연 자모메이커는 오프라인에서도 앱 셸로 열립니다.</p></body></html>';
+
+function _offlineHtmlResponse() {
+  return new Response(OFFLINE_HTML, {
+    status: 503, statusText: 'Offline',
+    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }
+  });
+}
+
+function _offlineFallbackResponse(url) {
+  if (url && /\.html?$/i.test(url.pathname)) return _offlineHtmlResponse();
+  return new Response('/* offline: not cached */', {
+    status: 503, statusText: 'Offline',
+    headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }
+  });
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
 
@@ -94,27 +114,39 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   // 3) 페이지 이동(navigation)은 캐시된 앱 셸(index.html)로 응답 — ?d= QR 복원 쿼리는 앱이 직접 읽는다.
+  //    v5.12 (J-06): 캐시에 앱 셸이 없고 오프라인이라 fetch 가 실패하면 reject 대신 오프라인 안내 HTML(503)로 응답.
   if (req.mode === 'navigate') {
     event.respondWith(
       caches.open(CACHE_NAME).then(async (cache) => {
         const cached = await cache.match('./index.html');
         if (cached) return cached;
-        const res = await fetch(req);
-        if (res && res.ok) cache.put('./index.html', res.clone());
-        return res;
+        try {
+          const res = await fetch(req);
+          if (res && res.ok) cache.put('./index.html', res.clone());
+          return res;
+        } catch (e) {
+          return _offlineHtmlResponse();
+        }
       })
     );
     return;
   }
 
   // 4) 같은 출처 정적 자산: cache-first, 없으면 네트워크 → 성공한 기본 응답만 캐시에 저장.
+  //    v5.12 (J-06): ① ignoreSearch 제거 — ?v= 같은 쿼리 버저닝 요청이 구버전(쿼리 없는) 캐시 엔트리를
+  //    받지 않도록 요청 URL 전체 키로만 매칭한다. ② 오프라인·네트워크 실패로 fetch 가 reject 되면
+  //    respondWith 프로미스가 거부되어 네트워크 오류가 뜨는 대신 503 폴백 응답을 돌려준다.
   event.respondWith(
     caches.open(CACHE_NAME).then(async (cache) => {
-      const cached = await cache.match(req, { ignoreSearch: true });
+      const cached = await cache.match(req);
       if (cached) return cached;
-      const res = await fetch(req);
-      if (res && res.ok && res.type === 'basic') cache.put(req, res.clone());
-      return res;
+      try {
+        const res = await fetch(req);
+        if (res && res.ok && res.type === 'basic') cache.put(req, res.clone());
+        return res;
+      } catch (e) {
+        return _offlineFallbackResponse(url);
+      }
     })
   );
 });

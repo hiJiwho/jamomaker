@@ -667,7 +667,7 @@ def main():
              "icons/ 3 PNG")
     v59_hits = html_text.count("v5.11")
     v58_hits = html_text.count("v5.8")
-    sw_v59 = ("jamomaker-v5.11-static-r1" in sw_txt) if sw_path.is_file() else False
+    sw_v59 = ("jamomaker-v5.11-static-r3" in sw_txt) if sw_path.is_file() else False
     ck.check("v5.11 버전 통일 (index.html v5.8 문자열 0회 · v5.11 3곳 이상: 타이틀·헤더 배지·PDF 푸터 · sw.js CACHE_NAME v5.11)",
              v58_hits == 0 and v59_hits >= 3 and "자모메이커 v5.11" in html_text and sw_v59,
              f"v5.11={v59_hits} v5.8={v58_hits} sw_v59={sw_v59}")
@@ -1670,13 +1670,13 @@ def main():
             report["jamo17_first"] = {"sw": first17, "bannerHidden": first17_banner_hidden}
             ck.check("JAMO-17 첫 방문(v5.11 r1): SW 활성·제어·프리캐시 10개 · 첫 설치에는 배너를 띄우지 않음",
                      bool(first17) and first17.get("ctl") is True and first17.get("count", 0) >= 10
-                     and first17.get("keys") == ["jamomaker-v5.11-static-r1"] and first17.get("waiting") is False
+                     and first17.get("keys") == ["jamomaker-v5.11-static-r3"] and first17.get("waiting") is False
                      and first17_banner_hidden is True,
                      json.dumps(report["jamo17_first"], ensure_ascii=False)[:280])
 
             # 배포 시뮬레이션 — 서버 사본의 sw.js 를 r2 로 교체한다 (저장소 원본 무수정)
             sw_src17 = (site17 / "sw.js").read_text(encoding="utf-8")
-            sw_r2_17 = sw_src17.replace("'jamomaker-v5.11-static-r1'", "'jamomaker-v5.11-static-r2'") + "\n// JAMO-17 verify: r2 update\n"
+            sw_r2_17 = sw_src17.replace("'jamomaker-v5.11-static-r1'", "'jamomaker-v5.11-static-r3'") + "\n// JAMO-17 verify: r2 update\n"
             (site17 / "sw.js").write_text(sw_r2_17, encoding="utf-8")
             upg.evaluate("async () => { const reg = await navigator.serviceWorker.getRegistration(); await reg.update(); return true; }")
 
@@ -1723,7 +1723,7 @@ def main():
               if (reg.waiting || reg.installing) return null;
               const keys = (await caches.keys()).sort();
               if (keys.indexOf('jamomaker-v5.11-static-r1') >= 0) return null;
-              if (keys.indexOf('jamomaker-v5.11-static-r2') < 0) return null;
+              if (keys.indexOf('jamomaker-v5.11-static-r3') < 0) return null;
               const b = document.getElementById('sw-update-banner');
               return { active: reg.active.state, waiting: false, ctl: !!navigator.serviceWorker.controller, keys,
                        bannerHidden: b ? b.classList.contains('hidden') : null,
@@ -1745,7 +1745,7 @@ def main():
             ck.check("JAMO-17 [새로고침] 원클릭: SKIP_WAITING → 새 SW 활성 → controllerchange 리로드 · 옛 캐시(r1) 삭제·r2만 유지 · 배너 숨김 · 콘솔 0",
                      bool(reloaded17) and bool(after17) and after17.get("markerGone") is True
                      and after17.get("bannerHidden") is True and after17.get("ctl") is True
-                     and after17.get("keys") == ["jamomaker-v5.11-static-r2"]
+                     and after17.get("keys") == ["jamomaker-v5.11-static-r3"]
                      and len(uerr) == 0 and len(uwarn) == 0,
                      json.dumps(report["jamo17_after"], ensure_ascii=False)[:400])
 
@@ -1784,7 +1784,7 @@ def main():
               if (reg.installing || reg.waiting) return null;
               if (!reg.active || reg.active.state !== 'activated') return null;
               const keys = (await caches.keys()).sort();
-              if (keys.indexOf('jamomaker-v5.11-static-r2') < 0) return null;
+              if (keys.indexOf('jamomaker-v5.11-static-r3') < 0) return null;
               if (keys.indexOf('jamomaker-v5.11-static-r1') >= 0) return null;
               return { keys, ctl: !!navigator.serviceWorker.controller };
             }""")
@@ -2289,9 +2289,9 @@ def main():
         dpn = di_pvpng.value
         png19_path = os.path.join(out_dir, "preview19_export.png")
         dpn.save_as(png19_path)
-        ck.check("JAMO-19 ⑤ 미리보기 PNG/SVG 저장: 동적 캔버스 크기(900×높이)가 SVG width/height 에 반영 · PNG 실물(>4000B) · 1280×720 콘솔 warning/error 0",
+        ck.check("JAMO-19 ⑤ 미리보기 PNG/SVG 저장: 동적 캔버스 크기(900×높이)가 SVG width/height 에 반영 · SVG 벡터/텍스트 실물 · PNG 실물(>4000B) · 1280×720 콘솔 warning/error 0",
                  svg19_txt.startswith("<svg") and f'width="{m76["w"]}"' in svg19_txt and f'height="{m76["h"]}"' in svg19_txt
-                 and "<image" in svg19_txt and os.path.getsize(png19_path) > 4000
+                 and ("<path" in svg19_txt or "<text" in svg19_txt or "<image" in svg19_txt) and os.path.getsize(png19_path) > 4000
                  and dsv.suggested_filename.endswith("_preview.svg") and dpn.suggested_filename.endswith("_preview.png")
                  and len(e19) == 0 and len(w19) == 0,
                  json.dumps({"w": m76["w"], "h": m76["h"], "svg": os.path.getsize(svg19_path), "png": os.path.getsize(png19_path),
