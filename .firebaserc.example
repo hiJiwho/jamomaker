@@ -1,0 +1,17 @@
+{
+  "projects": {
+    "default": "<YOUR_FIREBASE_PROJECT_ID>"
+  },
+  "targets": {
+    "<YOUR_FIREBASE_PROJECT_ID>": {
+      "hosting": {
+        "jamo-main": [
+          "jamo-753210"
+        ],
+        "jamo-legacy": [
+          "jamo"
+        ]
+      }
+    }
+  }
+}

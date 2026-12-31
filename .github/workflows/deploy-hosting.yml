@@ -25,5 +25,10 @@ jobs:
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JIWHOPARK }}
 
-      - name: "Deploy to Firebase Hosting (site: jamo)"
-        run: npx --yes firebase-tools@latest deploy --only hosting:jamo --project jiwhopark --non-interactive
+      # Legacy 301 redirect site is deployed manually only after DNS + https://jamo.753210.xyz/ returns 200.
+      # Do not add the legacy redirect site to this workflow (301 before DNS would break jamo.web.app).
+      - name: "Map hosting target jamo-main to site jamo-753210"
+        run: npx --yes firebase-tools@latest target:apply hosting jamo-main jamo-753210 --project jiwhopark --non-interactive
+
+      - name: "Deploy to Firebase Hosting (site: jamo-main)"
+        run: npx --yes firebase-tools@latest deploy --only hosting:jamo-main --project jiwhopark --non-interactive
