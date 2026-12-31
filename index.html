@@ -1073,7 +1073,10 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
     function loadProjectsList() {
       try {
         const raw = localStorage.getItem(STORE_PROJECTS_KEY);
-        return raw ? JSON.parse(raw) : [];
+        if (!raw) return [];
+        // [선택 패치] 손상된 localStorage(비배열·비객체)가 filter/some 예외로 앱을 막지 않도록 가드
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed.filter(p => p && typeof p === 'object') : [];
       } catch (e) { return []; }
     }
 
@@ -1108,6 +1111,8 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       if (!entries.length) return Promise.resolve({ canvases: {}, samples: {} });
       return Promise.all(entries.map(([key, dataUrl]) => new Promise((resolve) => {
         try {
+          // [임포트 하드닝] scanned 값은 앱이 저장한 data:image/ URL 문자열만 허용한다(임의 URL 요청 차단).
+          if (typeof dataUrl !== 'string' || !/^data:image\//i.test(dataUrl)) { resolve([key, null]); return; }
           const img = new Image();
           img.onload = () => {
             try {
@@ -1171,19 +1176,54 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       autoSaveTimer = setTimeout(() => persistCurrentProject(true), 450);
     }
 
+    // [선택 패치] 손상된 로컬 저장소·.jamo 임포트 프로젝트의 필드 타입 정규화 — DOM XSS·TypeError 차단
+    function _safeProjectText(v, fallback) { return (typeof v === 'string' && v) ? v : fallback; }
+    function _safeProjectReps(v) { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.max(1, Math.min(15, n)) : 1; }
+    function _safeProjectStep(v) { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.max(1, Math.min(4, n)) : 1; }
+    function _safeStrokeMap(map) {
+      const out = {};
+      if (!map || typeof map !== 'object' || Array.isArray(map)) return out;
+      for (const k of Object.keys(map)) {
+        // [임포트 하드닝] __proto__/constructor/prototype 키는 프로토타입을 바꾸므로 버린다.
+        if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+        const arr = map[k];
+        if (!Array.isArray(arr)) continue;
+        // [임포트 하드닝] 각 획은 모든 점이 유한한 숫자 좌표 [x, y] 인 배열만 보존한다(렌더·빌드 TypeError 차단).
+        out[k] = arr.filter(pts => Array.isArray(pts) && pts.length > 0 &&
+          pts.every(p => Array.isArray(p) && p.length >= 2 && Number.isFinite(p[0]) && Number.isFinite(p[1])));
+      }
+      return out;
+    }
+    // [임포트 하드닝] .jamo 아카이브/로컬 저장소의 settings 를 UI 슬라이더 허용 범위로 정규화한다.
+    function _safeProjectSettings(v) {
+      const D = { strokeWidth: 32, exportScale: 108, tracking: 4, jongGap: 4, previewSize: 56, previewTracking: 4, previewLineHeight: 130, previewTheme: 'light' };
+      const out = Object.assign({}, D);
+      if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
+      const num = (x, def, lo, hi) => (typeof x === 'number' && Number.isFinite(x)) ? Math.max(lo, Math.min(hi, x)) : def;
+      out.strokeWidth = Math.round(num(v.strokeWidth, 32, 18, 60));
+      out.exportScale = Math.round(num(v.exportScale, 108, 80, 160));
+      out.tracking = Math.round(num(v.tracking, 4, -10, 30));
+      out.jongGap = Math.round(num(v.jongGap, 4, 0, 18));
+      out.previewSize = Math.round(num(v.previewSize, 56, 28, 96));
+      out.previewTracking = Math.round(num(v.previewTracking, 4, -4, 24));
+      out.previewLineHeight = Math.round(num(v.previewLineHeight, 130, 110, 220));
+      out.previewTheme = v.previewTheme === 'dark' ? 'dark' : 'light';
+      return out;
+    }
+
     function loadProjectIntoState(proj) {
       proj = proj || {};
       _projectLoaded = true;
-      state.projectId = proj.id || ('proj_' + Date.now());
-      state.fontName = proj.fontName || 'MyJamoFont';
+      state.projectId = _safeProjectText(proj.id, 'proj_' + Date.now());
+      state.fontName = _safeProjectText(proj.fontName, 'MyJamoFont');
       // JAMO-23 (v5.11): 복원된 시드도 표시값·QR·패드가 같은 정규화 값(정수 0~999999)을 쓰도록 맞춘다.
       const restoredSeed = normalizeSeedValue(proj.seed);
       state.seed = restoredSeed === null ? 84921 : restoredSeed;
-      state.koReps = proj.koReps || 1;
-      state.enReps = proj.enReps || 1;
-      state.spReps = proj.spReps || 1;
-      state.strokes = proj.strokes || {};
-      state.seedStrokes = proj.seedStrokes || {};
+      state.koReps = _safeProjectReps(proj.koReps);
+      state.enReps = _safeProjectReps(proj.enReps);
+      state.spReps = _safeProjectReps(proj.spReps);
+      state.strokes = _safeStrokeMap(proj.strokes);
+      state.seedStrokes = _safeStrokeMap(proj.seedStrokes);
       // JAMO-18 (v5.11): 다른 프로젝트의 스캔·PDF·글자 위치가 섞이지 않도록 전부 초기화한다.
       state.scannedCanvases = {};
       state.scannedSamples = {};
@@ -1191,10 +1231,10 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       state.selectedScanIdx = -1;
       state.pdfPageIdx = 0;
       state.seedQueueIdx = 0;
-      state.settings = Object.assign({ strokeWidth: 32, exportScale: 108, tracking: 4, jongGap: 4, previewSize: 56, previewTracking: 4, previewLineHeight: 130, previewTheme: 'light' }, proj.settings || {});
+      state.settings = _safeProjectSettings(proj.settings);
       invalidateGlyphCaches();
-      state.wizardStep = proj.wizardStep || 1;
-      state.lastWorkMode = proj.lastWorkMode || 'setup';
+      state.wizardStep = _safeProjectStep(proj.wizardStep);
+      state.lastWorkMode = _safeProjectText(proj.lastWorkMode, 'setup');
       syncSetupInputs();
       // JAMO-23 (v5.11): 프로젝트 로드 직후 자간 안내문도 슬라이더·메타와 즉시 일치시킨다.
       updateTrackingSyncNote();
@@ -1918,6 +1958,8 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
 
     function renderScanQueue() {
       const listEl = document.getElementById('scan-queue-list');
+      // [선택 패치] 파일명·섹션 등 업로드 유래 문자열 innerHTML 이스케이프 (DOM XSS 방지)
+      const _escScanHtml = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
       document.getElementById('scan-queue-count').textContent = `${state.scanQueue.length}장`;
       if (state.scanQueue.length === 0) {
         listEl.innerHTML = '<div class="text-xs text-gray-500 text-center py-8 border border-dashed border-gray-200 rounded-xl">아직 업로드된 사진이 없어요.</div>';
@@ -1930,10 +1972,10 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
         div.className = `w-full text-left p-2.5 rounded-xl border transition ${active ? 'border-blue-500 bg-blue-50' : 'border-gray-200 bg-white hover:bg-gray-50'}`;
         div.innerHTML = `
           <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-extrabold">${item.section ? `${item.section} · ${item.page}/${item.totalPages}쪽` : '미인식 페이지'}</span>
-            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-gray-100 text-gray-700">${item.rotApplied}° 자동보정</span>
+            <span class="text-xs font-extrabold">${item.section ? `${_escScanHtml(item.section)} · ${_escScanHtml(item.page)}/${_escScanHtml(item.totalPages)}쪽` : '미인식 페이지'}</span>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-gray-100 text-gray-700">${_escScanHtml(item.rotApplied)}° 자동보정</span>
           </div>
-          <div class="text-[11px] text-gray-600 mt-0.5 truncate">${item.name} · 추출 ${item.extracted ? item.extracted.length : 0}자</div>
+          <div class="text-[11px] text-gray-600 mt-0.5 truncate">${_escScanHtml(item.name)} · 추출 ${item.extracted ? item.extracted.length : 0}자</div>
         `;
         div.addEventListener('click', () => { state.selectedScanIdx = idx; renderScanQueue(); renderSelectedScan(); });
         listEl.appendChild(div);
@@ -2130,10 +2172,39 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
 
     function renderPadGrid() { /* simplified in v5.3: seed-only pad */ }
 
+    // v5.12 fix: 획을 되돌리기(undo)로 모두 지우면 state.strokes의 조각 키가 그대로 남아
+    // 글리프·미리보기·폰트에 지운 획이 계속 나왔다. 키별 직전 값(없으면 프리셋)을 기억해 되돌린다.
+    const _seedStrokePrev = new Map();
+    function _applySeedRegion(ch, key, arr){
+      let prev = _seedStrokePrev.get(ch);
+      if (!prev) { prev = new Map(); _seedStrokePrev.set(ch, prev); }
+      if (!prev.has(key)) prev.set(key, getPresetStrokes()[key]);
+      if (arr && arr.length) state.strokes[key] = arr;
+      else {
+        const before = prev.get(key);
+        if (before === undefined) delete state.strokes[key];
+        else state.strokes[key] = before;
+      }
+    }
+    function _restoreSeedRegions(ch){
+      const prev = _seedStrokePrev.get(ch);
+      if (!prev) return;
+      for (const [key, val] of prev) {
+        if (val === undefined) delete state.strokes[key];
+        else state.strokes[key] = val;
+      }
+      _seedStrokePrev.delete(ch);
+    }
     function splitAndRegisterSeedStrokes(ch,strokes){
-      state.seedStrokes[ch]=strokes;
+      const hasStrokes = !!(strokes && strokes.length);
+      if (hasStrokes) state.seedStrokes[ch] = strokes; else delete state.seedStrokes[ch];
       const info=splitHangulSyllable(ch);
-      if(!info){const k=COMPAT_JAMO_51.includes(ch)?'compat__'+ch:ch;state.strokes[k]=strokes;invalidateGlyphCaches();return;}
+      if(!info){
+        const k=COMPAT_JAMO_51.includes(ch)?'compat__'+ch:ch;
+        if (!hasStrokes) _restoreSeedRegions(ch); else _applySeedRegion(ch, k, strokes);
+        invalidateGlyphCaches();return;
+      }
+      if (!hasStrokes) { _restoreSeedRegions(ch); invalidateGlyphCaches(); return; }
       const choS=[],jungS=[],jongS=[];
       const normInBox=(pts,bx,by,bw,bh)=>pts.map(([x,y])=>[
         Math.max(0.04,Math.min(0.96,(x-bx)/bw)),Math.max(0.04,Math.min(0.96,(y-by)/bh))
@@ -2167,9 +2238,9 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       });
       const choKey=info.isVert?info.cho:info.cho+'__top';
       const jungKey=info.hasJong?info.jung+'__vjong':info.jung;
-      if(choS.length)state.strokes[choKey]=choS;
-      if(jungS.length)state.strokes[jungKey]=jungS;
-      if(info.hasJong&&jongS.length)state.strokes[info.jong+'__jong']=jongS;
+      _applySeedRegion(ch, choKey, choS);
+      _applySeedRegion(ch, jungKey, jungS);
+      if(info.hasJong) _applySeedRegion(ch, info.jong+'__jong', jongS);
       invalidateGlyphCaches();
     }
 
@@ -2204,11 +2275,25 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       return strokes.map(s => s.map(([x, y]) => [Math.max(0.05, Math.min(0.95, 0.5 + (x - cx) * scale)), Math.max(0.05, Math.min(0.95, 0.5 + (y - cy) * scale))]));
     }
 
+    // v5.12 (J-05): 고해상도(DPR) 캔버스 — 백킹 스토어만 window.devicePixelRatio 배율로 키우고
+    //  그리기 좌표계(논리 px)는 그대로 유지한다. ctx.setTransform(dpr,0,0,dpr,0,0) 후 기존과 같은
+    //  논리 좌표로 그리므로 획 좌표(getNormPt 는 CSS rect 정규화)·레이아웃·SVG 내보내기 값이 바뀌지 않는다.
+    //  상한 3배(모바일 최대 DPR)로 메모리 폭주를 막는다. DPR 1(데스크톱)이면 종전과 완전히 동일.
+    function _canvasDpr() {
+      const raw = Number(window.devicePixelRatio) || 1;
+      return Math.max(1, Math.min(3, raw));
+    }
+
     function renderDrawCanvas() {
       const canvas = document.getElementById('draw-canvas');
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
-      const W = canvas.width, H = canvas.height;
+      // v5.12 (J-05): 논리 520×520 좌표를 유지한 채 백킹 스토어만 DPR 배율(최대 3배)로 키운다.
+      const W = 520, H = 520;
+      const dpr = _canvasDpr();
+      const bw = Math.round(W * dpr), bh = Math.round(H * dpr);
+      if (canvas.width !== bw || canvas.height !== bh) { canvas.width = bw; canvas.height = bh; }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
 
       const ch = state.selectedChar;
@@ -2381,23 +2466,33 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       const text = (document.getElementById('preview-text') || {}).value || '';
       const pv = getPreviewSettings();
       const size = pv.size;
-      const layout = computePreviewLayout(text, canvas.width, size, pv.track, pv.line);
+      // v5.12 (J-05): 논리 폭 900 은 종전 캔버스 폭 그대로 두고, 백킹 스토어만 DPR 배율로 키운다.
+      const PREVIEW_LOGICAL_W = 900;
+      const dpr = _canvasDpr();
+      const layout = computePreviewLayout(text, PREVIEW_LOGICAL_W, size, pv.track, pv.line);
       const lineStep = layout.lineStep;
-      if (canvas.height !== layout.height) canvas.height = layout.height;
+      // v5.12 (J-05): DPR 1 은 종전과 완전히 동일(높이만 layout.height 로 맞춤), DPR>1 은 백킹 스토어를 dpr 배율로.
+      if (dpr === 1) {
+        if (canvas.height !== layout.height) canvas.height = layout.height;
+      } else {
+        const bw = Math.round(PREVIEW_LOGICAL_W * dpr), bh = Math.round(layout.height * dpr);
+        if (canvas.width !== bw || canvas.height !== bh) { canvas.width = bw; canvas.height = bh; }
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       _previewIsDark = pv.theme === 'dark';
       _previewInkColor = _previewIsDark ? '#f8fafc' : '#111827';
       _previewFallbackColor = _previewIsDark ? '#94a3b8' : '#9ca3af';
       const stage = document.getElementById('preview-stage');
       if (stage) stage.classList.toggle('dark', _previewIsDark);
       const bg = _previewIsDark ? '#0f172a' : '#ffffff';
-      ctx.fillStyle = bg; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, PREVIEW_LOGICAL_W, layout.height);
       const lw = Math.max(2, state.settings.strokeWidth * 0.095 * (size / 56));
       const track = pv.track;
       let cx = 24, cy = 28;
       for (const ch of Array.from(text)) {
         if (ch === '\n') { cx = 24; cy += lineStep; continue; }
         if (ch === ' ') { cx += size * 0.42; continue; }
-        if (cx + size > canvas.width - 20) { cx = 24; cy += lineStep; }
+        if (cx + size > PREVIEW_LOGICAL_W - 20) { cx = 24; cy += lineStep; }
         ctx.strokeStyle = _previewInkColor;
         drawHangulSyllable(ctx, ch, cx, cy, size, lw);
         cx += (EN_52.includes(ch) || DIGITS_10.includes(ch) ? size * 0.62 : size) + track;
@@ -2415,6 +2510,91 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       state.settings.previewTheme = theme === 'dark' ? 'dark' : 'light';
       renderPreview();
       scheduleAutoSave();
+    }
+
+    // JAMO-24 (v5.11 r3/v5.12): 미리보기 SVG 내보내기 — PNG 래퍼 대신 진짜 벡터(<path>) SVG.
+    //  기존 Canvas2D 글리프 코드(drawHangulSyllable·drawSmoothStroke·drawScannedGlyph)를 그대로 재사용하도록
+    //  SVG 기록 전용 컨텍스트를 끼워 넣는다: 손글씨 획 글리프 = <path>, 스캔 글리프 = <image>,
+    //  아직 안 쓴 글자(폴백) = <text>. 새 의존성 0.
+    function buildPreviewSvgMarkup() {
+      const canvas = document.getElementById('preview-canvas');
+      if (!canvas) return null;
+      const text = (document.getElementById('preview-text') || {}).value || '';
+      const pv = getPreviewSettings();
+      const size = pv.size;
+      const layout = computePreviewLayout(text, 900, size, pv.track, pv.line);
+      // v5.12 (J-05): 미리보기 캔버스 백킹 스토어가 DPR 배율이어도 SVG 좌표계는 논리 900px 그대로.
+      const W = 900, H = layout.height;
+      const lineStep = layout.lineStep;
+      const isDark = pv.theme === 'dark';
+      const ink = isDark ? '#f8fafc' : '#111827';
+      const fallback = isDark ? '#94a3b8' : '#9ca3af';
+      const bg = isDark ? '#0f172a' : '#ffffff';
+      const lw = Math.max(2, state.settings.strokeWidth * 0.095 * (size / 56));
+
+      // 미리보기 전역 색상 값은 원래 상태로 되돌린다(화면 표시에 영향 없음).
+      const prevInk = _previewInkColor, prevFb = _previewFallbackColor, prevDark = _previewIsDark;
+      _previewIsDark = isDark; _previewInkColor = ink; _previewFallbackColor = fallback;
+
+      const out = [];
+      const f = (n) => { const v = Math.round(n * 100) / 100; return Object.is(v, -0) ? '0' : String(v); };
+      const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      let d = [];
+      const stack = [];
+      const ctx = {
+        fillStyle: '#000000', strokeStyle: '#000000', lineWidth: 1, lineCap: 'butt', lineJoin: 'miter',
+        font: '10px sans-serif', textAlign: 'left', textBaseline: 'alphabetic',
+        filter: 'none', globalCompositeOperation: 'source-over',
+        beginPath() { d = []; },
+        moveTo(x, y) { d.push('M' + f(x) + ' ' + f(y)); },
+        lineTo(x, y) { d.push('L' + f(x) + ' ' + f(y)); },
+        quadraticCurveTo(cx, cy, x, y) { d.push('Q' + f(cx) + ' ' + f(cy) + ' ' + f(x) + ' ' + f(y)); },
+        closePath() { d.push('Z'); },
+        stroke() {
+          if (!d.length) return;
+          out.push('<path d="' + d.join(' ') + '" fill="none" stroke="' + ctx.strokeStyle + '" stroke-width="' + f(ctx.lineWidth) + '" stroke-linecap="' + ctx.lineCap + '" stroke-linejoin="' + ctx.lineJoin + '"/>');
+        },
+        fillRect(x, y, w, h) { out.push('<rect x="' + f(x) + '" y="' + f(y) + '" width="' + f(w) + '" height="' + f(h) + '" fill="' + ctx.fillStyle + '"/>'); },
+        save() { stack.push({ fillStyle: ctx.fillStyle, strokeStyle: ctx.strokeStyle, lineWidth: ctx.lineWidth, lineCap: ctx.lineCap, lineJoin: ctx.lineJoin, font: ctx.font, textAlign: ctx.textAlign, textBaseline: ctx.textBaseline, filter: ctx.filter, globalCompositeOperation: ctx.globalCompositeOperation }); },
+        restore() { const p = stack.pop(); if (p) Object.assign(ctx, p); },
+        fillText(txt, x, y) {
+          const m = /(?:(normal|bold|bolder|lighter|\d{3})\s+)?(\d+(?:\.\d+)?)px\s+(.+)$/.exec(ctx.font || '');
+          const weight = (m && m[1] && /\d/.test(m[1])) ? m[1] : 'normal';
+          const fsize = m ? m[2] : '16';
+          const fam = (m ? m[3] : 'sans-serif').replace(/"/g, "'");
+          const anchor = ctx.textAlign === 'center' ? 'middle' : (ctx.textAlign === 'right' || ctx.textAlign === 'end' ? 'end' : 'start');
+          const base = ctx.textBaseline === 'middle' ? 'central' : (ctx.textBaseline === 'top' ? 'hanging' : 'alphabetic');
+          out.push('<text x="' + f(x) + '" y="' + f(y) + '" fill="' + ctx.fillStyle + '" font-family="' + esc(fam) + '" font-size="' + fsize + '" font-weight="' + weight + '" text-anchor="' + anchor + '" dominant-baseline="' + base + '">' + esc(txt) + '</text>');
+        },
+        drawImage(img, x, y, w, h) {
+          let src = img;
+          // 다크 미리보기의 스캔 글리프(invert + screen)는 같은 합성을 구워서 내장한다.
+          if (String(ctx.filter).indexOf('invert') >= 0 || ctx.globalCompositeOperation === 'screen') {
+            const tmp = document.createElement('canvas');
+            tmp.width = img.width || 128; tmp.height = img.height || 128;
+            const tc = tmp.getContext('2d');
+            tc.fillStyle = bg; tc.fillRect(0, 0, tmp.width, tmp.height);
+            tc.filter = 'invert(1)'; tc.globalCompositeOperation = 'screen';
+            tc.drawImage(img, 0, 0, tmp.width, tmp.height);
+            src = tmp;
+          }
+          out.push('<image x="' + f(x) + '" y="' + f(y) + '" width="' + f(w) + '" height="' + f(h) + '" href="' + src.toDataURL('image/png') + '" preserveAspectRatio="none"/>');
+        }
+      };
+
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+      let cx = 24, cy = 28;
+      for (const ch of Array.from(text)) {
+        if (ch === '\n') { cx = 24; cy += lineStep; continue; }
+        if (ch === ' ') { cx += size * 0.42; continue; }
+        if (cx + size > W - 20) { cx = 24; cy += lineStep; }
+        ctx.strokeStyle = ink;
+        drawHangulSyllable(ctx, ch, cx, cy, size, lw);
+        cx += (EN_52.includes(ch) || DIGITS_10.includes(ch) ? size * 0.62 : size) + pv.track;
+      }
+      _previewIsDark = prevDark; _previewInkColor = prevInk; _previewFallbackColor = prevFb;
+      return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">' + out.join('') + '</svg>';
     }
 
     // =========================================================================
@@ -2862,7 +3042,9 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       const size = 1000;
       const scaleMul = (s.exportScale || 108) / 100;
       const glyphEm = Math.round(900 * scaleMul);
-      const padLeft = Math.round((1000 - glyphEm) / 2);
+      // v5.12 잔여(J-02): glyphEm > 1000 이면 (1000-glyphEm)/2 가 음수라 윤곽이 원점 왼쪽으로 걸쳐
+      //  좌측 오버행(xMin<0)이 생겼다. padLeft 는 0 미만으로 내려가지 않게 클램프한다(108% 이하는 종전과 동일).
+      const padLeft = Math.max(0, Math.round((1000 - glyphEm) / 2));
       const topY = Math.round(380 + glyphEm / 2);
       const radius = Math.max(15, (s.strokeWidth / 600) * glyphEm * 0.52);
       const emPerPx = glyphEm / size;
@@ -2963,7 +3145,16 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
         collectScannedContours(contours, state.scannedCanvases[char], size * 0.08, size * 0.08, size * 0.84, size * 0.84, mapXY);
       }
       const isNarrow = _EN_52_SET.has(char) || _DIGITS_SET.has(char) || _ASCII_SYM_SET.has(char);
-      const adv = char === ' ' ? 360 : Math.round((isNarrow ? 640 : 960) + trackAdv);
+      // v5.12 fix: exportScale을 올리면 윤곽 폭이 기본 advance(960)를 넘어 이웃 글자와 겹쳤다.
+      // 기본 108%에서는 기존과 동일하게 960을 유지하고, 넘칠 때만 필요한 만큼만 넓힌다.
+      // v5.12 잔여(J-02): padLeft 를 0 으로 클램프하면 120% 이상에서 윤곽 오른쪽 끝이
+      //  padLeft+0.97·glyphEm 까지 간다(140% 에서 기존 wideBase 로는 85유닛 겹침).
+      //  glyphEm<=1000(108% 이하)은 종전 식 그대로 두어 108% 동작(adv 976)을 보존하고,
+      //  glyphEm>1000 은 실제 최대 윤곽(0.97·glyphEm)을 덮도록 advance 를 넓힌다.
+      const wideBase = G.glyphEm <= 1000
+        ? Math.max(960, Math.round(G.padLeft + G.glyphEm - G.glyphEm * 0.06 + 24))
+        : Math.round(G.padLeft + G.glyphEm * 0.97 + 24);
+      const adv = char === ' ' ? 360 : Math.round((isNarrow ? 640 : wideBase) + trackAdv);
       // JAMO-03: cmap/OTF need unicode; JAMO-04: keep stroke weight aligned with the pad/preview UI.
       return { char, unicode: code, codePoint: code, advanceWidth: adv, contours };
     }
@@ -2978,12 +3169,29 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       };
     }
 
+    // v5.12 fix (J-04): PostScript 이름(CFF Name INDEX · name ID6)은 ASCII 33~126 · 63자 이내 규격이다.
+    //  한글 등 비ASCII가 섞인 이름은 그대로 쓰면 스펙 위반이고 TTF ID6는 전부 같은 이름으로 충돌했다.
+    //  영문으로 시작하는 순수 ASCII 영문·숫자·- _ 이름만 원문 유지. 그 외에는 ASCII만 남기고(앞쪽 비영문 제거, 최대 44자)
+    //  FNV-1a 해시 접미로 서로 다른 이름이 겹치지 않게 한다(접미 포함 ≤53자, +'Regular' ≤60자).
+    function _psSafeAsciiName(rawName, fallback) {
+      const raw = String(rawName || fallback);
+      const clean = raw.replace(/[^A-Za-z0-9_-]/g, '');
+      if (clean && clean === raw && /^[A-Za-z]/.test(clean) && clean.length <= 50) return clean;
+      let h = 0x811c9dc5;
+      for (const ch of raw) { h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
+      // PostScript 이름은 숫자로 시작하면 안 되므로 앞쪽 비영문자는 떼어낸다(예: '한글테스트2' → '2' 제거).
+      const head = clean.slice(0, 44).replace(/^[^A-Za-z]+/, '') || fallback;
+      return head + '-' + h.toString(16).padStart(8, '0');
+    }
+
     function compileTrueTypeBuffer(familyName, glyphItems, jamoBytes) {
       // JAMO-14: optional jamoBytes (serialized project) is written into the single sfnt packing
       // pass — the caller no longer needs a second full-file repack (injectJamoTableIntoSfnt).
       const unitsPerEm = 1000;
-      const ascender = 880;
-      const descender = -120;
+      // v5.12 fix: ascender/descender를 고정값(880/-120)으로 두면 exportScale 113% 이상에서
+      // 윤곽이 ascender/descender를 넘어 잘렸다. 실제 윤곽 bbox를 본 뒤 필요한 만큼만 늘린다.
+      let ascender = 880;
+      let descender = -120;
 
       const u16 = (v) => [(v >>> 8) & 0xFF, v & 0xFF];
       const i16 = (v) => u16(v & 0xFFFF);
@@ -3018,7 +3226,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
 
       let globalMinX = 32767, globalMinY = 32767, globalMaxX = -32768, globalMaxY = -32768;
       let maxPoints = 0, maxContours = 0;
-      let sumAdv = 0, countAdv = 0;
+      let sumAdv = 0, countAdv = 0, maxAdv = 0;
 
       glyphItems.forEach((g) => {
         const contours = g.contours || [];
@@ -3089,12 +3297,15 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
         if (g.advanceWidth > 0) {
           sumAdv += g.advanceWidth;
           countAdv++;
+          if (g.advanceWidth > maxAdv) maxAdv = g.advanceWidth;
         }
       });
 
       if (globalMinX > globalMaxX) {
         globalMinX = 0; globalMinY = 0; globalMaxX = 600; globalMaxY = 700;
       }
+      if (globalMaxY + 8 > ascender) ascender = globalMaxY + 8;
+      if (globalMinY - 8 < descender) descender = globalMinY - 8;
       const avgCharWidth = countAdv > 0 ? Math.round(sumAdv / countAdv) : 1000;
 
       const glyf = new Uint8Array(glyfLen);
@@ -3110,7 +3321,8 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       // 2. Build cmap (format 4, sorted contiguous segments)
       const mapped = [];
       glyphItems.forEach((g, gid) => {
-        if (typeof g.unicode === 'number' && g.unicode >= 0 && g.unicode <= 0xFFFF) {
+        // v5.12 fix (J-09): 서러게이트(0xD800–0xDFFF)는 Unicode cmap 매핑에서 뺀다(OTS 새니타이저 거부 방지).
+        if (typeof g.unicode === 'number' && g.unicode >= 0 && g.unicode <= 0xFFFF && !(g.unicode >= 0xD800 && g.unicode <= 0xDFFF)) {
           mapped.push([g.unicode, gid]);
         }
       });
@@ -3186,7 +3398,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       const hhea = new Uint8Array(pad4([
         ...u32(0x00010000),
         ...i16(ascender), ...i16(descender), ...i16(0), // lineGap = 0
-        ...u16(Math.max(1000, globalMaxX)), // advanceWidthMax
+        ...u16(Math.max(1, maxAdv)), // advanceWidthMax (실제 최대 advance — v5.12 수정: globalMaxX 오용)
         ...i16(globalMinX),
         ...i16(0),
         ...i16(globalMaxX),
@@ -3247,7 +3459,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
         [3, `JamoMaker:${familyName}:Regular`],
         [4, `${familyName} Regular`],
         [5, 'Version 1.000'],
-        [6, familyName.replace(/[^A-Za-z0-9-]/g, '') || 'MyJamoFont']
+        [6, _psSafeAsciiName(familyName, 'MyJamoFont')]
       ];
       const records = [];
       const stringData = [];
@@ -3480,7 +3692,8 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
     function compileOpenTypeBuffer(familyName, glyphItems, jamoBytes) {
       // JAMO-14: optional jamoBytes adds the 'JAMO' table in this same packSfntTables pass.
       const numGlyphs = glyphItems.length;
-      const em = 1000, ascender = 800, descender = -200;
+      const em = 1000;
+      let ascender = 800, descender = -200;
 
       // ---- metrics / bounding box / most common advance width ------------------------
       let minX = 32767, minY = 32767, maxX = -32768, maxY = -32768;
@@ -3503,6 +3716,9 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
         }
       }
       if (minX > maxX) { minX = 0; minY = 0; maxX = em; maxY = ascender; }
+      // v5.12 fix: 기본 108%에서도 윤곽(yMax 834)이 고정 ascender(800)를 넘고, 고배율에서는 더 잘린다.
+      if (maxY + 10 > ascender) ascender = maxY + 10;
+      if (minY - 10 < descender) descender = minY - 10;
       let defaultWidthX = 0, bestCnt = -1;
       advCounts.forEach((cnt, w) => { if (cnt > bestCnt) { bestCnt = cnt; defaultWidthX = w; } });
       const nominalWidthX = 0;
@@ -3514,7 +3730,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
         const g = glyphItems[gi];
         glyphNames[gi] = g.unicode === 32 ? 'space' : 'uni' + (g.unicode >>> 0).toString(16).toUpperCase().padStart(4, '0');
       }
-      const psName = (familyName || 'JamoFont').replace(/\s+/g, '') + 'Regular';
+      const psName = _psSafeAsciiName(familyName, 'JamoFont') + 'Regular';
 
       // ---- CFF table (single font, non-CID) -------------------------------------------
       const sink = new _ByteSink(8 * 1024 * 1024);
@@ -3659,7 +3875,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       const u32 = (v) => [(v >>> 24) & 0xFF, (v >>> 16) & 0xFF, (v >>> 8) & 0xFF, v & 0xFF];
       const mapped = [];
       glyphItems.forEach((g, gid) => {
-        if (typeof g.unicode === 'number' && g.unicode >= 0 && g.unicode <= 0xFFFF) mapped.push([g.unicode, gid]);
+        if (typeof g.unicode === 'number' && g.unicode >= 0 && g.unicode <= 0xFFFF && !(g.unicode >= 0xD800 && g.unicode <= 0xDFFF)) mapped.push([g.unicode, gid]);
       });
       mapped.sort((a, b) => a[0] - b[0]);
       const segments = [];
@@ -3855,7 +4071,14 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
         await new Promise(r => setTimeout(r, 30));
 
         const chars = [' '].concat(COMPAT_JAMO_51, EN_52, SP_54);
-        if (subset) chars.push(...getKsx1001Chars());
+        if (subset) {
+          chars.push(...getKsx1001Chars());
+          // v5.12 fix: KS X 1001(2,350자)만 담으면 seed 160음절·패드에서 쓴 글자의 절반가량이
+          // 누락된다. 사용자가 실제로 쓴 글리프(seed 160 + seedStrokes/scanned 키)는 항상 합집합으로 포함.
+          chars.push(...generateKorean160(state.seed).all);
+          for (const k of Object.keys(state.seedStrokes || {})) if (k && Array.from(k).length === 1) chars.push(k);
+          for (const k of Object.keys(state.scannedCanvases || {})) if (k && Array.from(k).length === 1) chars.push(k);
+        }
         else { for (let c = 0xAC00; c <= 0xD7A3; c++) chars.push(String.fromCharCode(c)); }
         const uniq = Array.from(new Set(chars));
         const tGlyph = performance.now();
@@ -3969,9 +4192,9 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
         `[좌초X 40] ${ko.lo.join('')}\n[상초X 40] ${ko.to.join('')}\n[좌초O 40] ${ko.lc.join('')}\n[상초O 40] ${ko.tc.join('')}`;
       document.getElementById('setup-plan-breakdown').innerHTML = `
         <div class="bg-gray-50 rounded-lg px-2.5 py-1.5">표지: <b>1쪽</b></div>
-        <div class="bg-gray-50 rounded-lg px-2.5 py-1.5">한글: <b>${state.koReps * 3}쪽</b></div>
-        <div class="bg-gray-50 rounded-lg px-2.5 py-1.5">영어: <b>${state.enReps}쪽</b></div>
-        <div class="bg-gray-50 rounded-lg px-2.5 py-1.5">특수기호: <b>${state.spReps}쪽</b></div>
+        <div class="bg-gray-50 rounded-lg px-2.5 py-1.5">한글: <b>${Number(state.koReps) * 3}쪽</b></div>
+        <div class="bg-gray-50 rounded-lg px-2.5 py-1.5">영어: <b>${Number(state.enReps) || 1}쪽</b></div>
+        <div class="bg-gray-50 rounded-lg px-2.5 py-1.5">특수기호: <b>${Number(state.spReps) || 1}쪽</b></div>
       `;
     }
 
@@ -3999,13 +4222,16 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
     async function downloadAllPagesPdf() {
       if (!window.jspdf || !window.jspdf.jsPDF) { showToast('PDF 라이브러리가 아직 로드 중이에요.'); return; }
       const { jsPDF } = window.jspdf;
-      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      // JAMO-25: 흑백 원고지 PDF — JPEG(0.88) 대신 무손실 PNG + PDF 스트림 Flate 압축(compress: true).
+      //  실측(6쪽): 818 KB -> 446 KB(-45%) · 얇은 회색 가이드/틱에 JPEG 링잉 없음.
+      //  주의: compress: true 없이 PNG 를 넣으면 jsPDF 가 픽셀을 비압축 저장해 52 MB 가 된다.
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
       const off = document.createElement('canvas'); off.width = 1240; off.height = 1754; // 150 DPI A4
       showToast(`총 ${state.pdfPages.length}쪽 흑백 PDF 생성 중...`);
       for (let i = 0; i < state.pdfPages.length; i++) {
         if (i > 0) pdf.addPage();
         renderA4PageToCanvas(state.pdfPages[i], off);
-        pdf.addImage(off.toDataURL('image/jpeg', 0.88), 'JPEG', 0, 0, 210, 297);
+        pdf.addImage(off.toDataURL('image/png'), 'PNG', 0, 0, 210, 297);
       }
       pdf.save(`${state.fontName}_seed${state.seed}_A4.pdf`);
       showToast(`PDF 다운로드 완료! (${state.pdfPages.length}쪽)`);
@@ -4028,7 +4254,7 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
     function isDuplicateFontName(name, excludeId = null) {
       const target = (name || '').trim().toLowerCase();
       if (!target) return false;
-      return loadProjectsList().some(p => p.id !== excludeId && (p.fontName || '').trim().toLowerCase() === target);
+      return loadProjectsList().some(p => p.id !== excludeId && String(p.fontName == null ? '' : p.fontName).trim().toLowerCase() === target);
     }
 
     function renderHomeProjects() {}
@@ -4445,7 +4671,11 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
         const t0 = performance.now();
         const sampleText = (document.getElementById('preview-text').value || '안녕하세요! 내 손글씨 폰트');
         const sample = sampleText.split('\n')[0];
-        const charSet = new Set([' ', ...Array.from(sampleText.replace(/\r?\n/g, ''))]);
+        // v5.12 fix (J-09): 이모지·비BMP·서러게이트는 서브셋에서 뺀다(0xD83D 같은 서러게이트 cmap 매핑 방지).
+        const charSet = new Set([' ', ...Array.from(sampleText.replace(/\r?\n/g, '')).filter(ch => {
+          const cp = ch.codePointAt(0);
+          return cp <= 0xFFFF && !(cp >= 0xD800 && cp <= 0xDFFF);
+        })]);
         const glyphItems = [makeNotdefGlyphData()];
         for (const ch of charSet) glyphItems.push(buildGlyphData(ch));
         const jamoBytes = getEmbeddedProjectBytes();
@@ -4541,9 +4771,9 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       document.getElementById('preview-canvas').toBlob(b => downloadBlob(b, `${state.fontName}_preview.png`));
     });
     document.getElementById('btn-export-svg').addEventListener('click', () => {
-      const c = document.getElementById('preview-canvas');
-      const dataUrl = c.toDataURL('image/png');
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${c.width}" height="${c.height}"><image href="${dataUrl}" width="${c.width}" height="${c.height}"/></svg>`;
+      // JAMO-24: SVG 저장 = 벡터(<path>) SVG — PNG 래퍼가 아니다.
+      const svg = buildPreviewSvgMarkup();
+      if (!svg) return;
       downloadBlob(new Blob([svg], { type: 'image/svg+xml' }), `${state.fontName}_preview.svg`);
     });
 
