@@ -8,7 +8,7 @@
        the end of <head> (#tailwind-static) — no Tailwind Play CDN runtime script, so the production
        console warning is gone and the layout works offline. -->
   <!-- JAMO-15 (v5.11): 외부 CDN 3종(qrcode-generator 1.4.4 · jsQR 1.4.0 · jsPDF 2.5.1)과 Inter 웹폰트를
-       vendor/ 로 내장 — 외부 요청 0건. 오프라인(네트워크 100% 차단)에서도 QR·OMR 스캔·PDF·폰트 빌드가 동작합니다. -->
+       vendor/ 로 내장했습니다. 실제 네트워크 및 오프라인 동작은 별도 검증이 필요합니다. -->
   <meta name="theme-color" content="#111827" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="자모메이커" />
@@ -85,6 +85,77 @@
     .resume-btn:hover { background: #eff6ff; }
     .resume-dismiss { flex-shrink: 0; min-width: 32px; min-height: 32px; padding: 0 .375rem; border-radius: .75rem; color: #ffffff; font-size: .875rem; line-height: 1; font-weight: 700; }
     .resume-dismiss:hover { background: #1e40af; }
+    /* Neon Renewal: #view-home & 4-step #view-setup */
+    .neon-home-wrap, .neon-setup-wrap { color: #0f172a; }
+    .neon-home-wrap { padding-top: 1.25rem; padding-bottom: 1.25rem; }
+    @media (min-width: 640px) { .neon-home-wrap { padding-top: 2.25rem; padding-bottom: 2.25rem; } }
+    .neon-home-wrap > div, .neon-setup-wrap > div { max-width: 56rem; margin-left: auto; margin-right: auto; }
+    .neon-hero { position: relative; overflow: hidden; border-radius: 1.5rem; padding: 1.75rem 1.5rem; background-color: #0f172a; background-image: radial-gradient(120% 120% at 10% 0%, #172554 0%, #0f172a 52%, #090d16 100%); color: #f8fafc; border: 1px solid rgba(56, 189, 248, .35); box-shadow: 0 18px 40px -20px rgba(15, 23, 42, .65), inset 0 1px 0 rgba(125, 211, 252, .22); }
+    @media (min-width: 640px) { .neon-hero { padding: 2.25rem 2.25rem; } }
+    .neon-eyebrow { display: inline-flex; align-items: center; gap: .45rem; padding: .25rem .75rem; border-radius: 9999px; background: rgba(34, 211, 238, .12); border: 1px solid rgba(34, 211, 238, .42); color: #67e8f9; font-size: .75rem; font-weight: 800; letter-spacing: .01em; }
+    .neon-eyebrow-dot { width: .45rem; height: .45rem; border-radius: 9999px; background: #22d3ee; box-shadow: 0 0 10px #22d3ee; }
+    .neon-hero-title { margin-top: .875rem; font-size: 1.625rem; line-height: 1.25; font-weight: 800; letter-spacing: -.02em; color: #ffffff; }
+    @media (min-width: 640px) { .neon-hero-title { font-size: 2.125rem; } }
+    .neon-hero-desc { margin-top: .625rem; font-size: .875rem; line-height: 1.6; color: #cbd5e1; max-width: 38rem; }
+    .neon-hero-desc b { color: #f8fafc; }
+    .neon-pills { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.125rem; }
+    .neon-pill { display: inline-flex; align-items: center; padding: .3125rem .6875rem; border-radius: .625rem; background: rgba(15, 23, 42, .72); border: 1px solid rgba(148, 163, 184, .28); color: #e2e8f0; font-size: .75rem; font-weight: 700; }
+    .neon-action-grid { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+    @media (min-width: 640px) { .neon-action-grid { grid-template-columns: 1fr 1fr; } }
+    .neon-card { display: flex; flex-direction: column; justify-content: space-between; gap: .875rem; text-align: left; background: #ffffff; border: 2px solid #cbd5e1; border-radius: 1.25rem; padding: 1.5rem; box-shadow: 0 6px 20px -12px rgba(15, 23, 42, .22); transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
+    .neon-card:hover { transform: translateY(-2px); }
+    .neon-card-primary { border-color: #0284c7; box-shadow: 0 10px 26px -14px rgba(2, 132, 199, .45); }
+    .neon-card-primary:hover { border-color: #0369a1; box-shadow: 0 14px 30px -12px rgba(14, 165, 233, .52); }
+    .neon-card-secondary:hover { border-color: #4f46e5; box-shadow: 0 14px 30px -12px rgba(79, 70, 229, .35); }
+    .neon-badge-icon { width: 2.75rem; height: 2.75rem; border-radius: .875rem; display: flex; align-items: center; justify-content: center; font-weight: 800; }
+    .neon-badge-cyan { background: linear-gradient(135deg, #0f172a 0%, #0369a1 100%); color: #67e8f9; border: 1px solid rgba(56, 189, 248, .55); font-size: 1.375rem; }
+    .neon-badge-indigo { background: linear-gradient(135deg, #1e1b4b 0%, #4338ca 100%); color: #c7d2fe; border: 1px solid rgba(129, 140, 248, .55); font-size: .875rem; }
+    .neon-cta-row { display: inline-flex; align-items: center; gap: .375rem; font-size: .8125rem; font-weight: 800; padding-top: .25rem; }
+    .neon-cta-cyan { color: #0369a1; }
+    .neon-cta-indigo { color: #4338ca; }
+    .neon-flow-strip { display: grid; grid-template-columns: repeat(2, 1fr); gap: .5rem; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 1rem; padding: .875rem; }
+    @media (min-width: 640px) { .neon-flow-strip { grid-template-columns: repeat(4, 1fr); } }
+    .neon-flow-item { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: .75rem; padding: .625rem .75rem; }
+    .neon-flow-num { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .6875rem; font-weight: 800; color: #0369a1; }
+    .neon-flow-label { font-size: .8125rem; font-weight: 800; color: #0f172a; margin-top: .125rem; }
+    .neon-flow-sub { font-size: .6875rem; color: #475569; margin-top: .125rem; }
+    .neon-card-secondary:focus-within, label:has(> input.sr-only:focus-visible) { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+    .neon-recent-shell { background: #ffffff; border: 1px solid #cbd5e1; border-left: 4px solid #0284c7; border-radius: 1rem; padding: 1rem; }
+    .neon-recent-shell > * + * { margin-top: .625rem; }
+    .neon-wizard-shell { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 1.5rem; box-shadow: 0 14px 36px -22px rgba(15, 23, 42, .35); overflow: hidden; }
+    .neon-wizard-head { background-color: #0f172a; background-image: linear-gradient(135deg, #0f172a 0%, #172554 100%); color: #f8fafc; padding: 1.125rem 1.25rem; border-bottom: 1px solid rgba(56, 189, 248, .28); }
+    .neon-wizard-head :focus-visible { outline-color: #67e8f9 !important; }
+    @media (min-width: 640px) { .neon-wizard-head { padding: 1.25rem 1.75rem; } }
+    .neon-wiz-top { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .75rem; }
+    .neon-wiz-label { font-size: .8125rem; font-weight: 800; color: #67e8f9; min-width: 0; }
+    .neon-wiz-home-btn { color: #e2e8f0; font-size: .75rem; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; min-height: 32px; padding: .375rem .5rem; border-radius: .5rem; }
+    .neon-wiz-home-btn:hover { background: rgba(255, 255, 255, .1); color: #ffffff; }
+    .neon-wiz-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: .375rem; margin-bottom: .75rem; }
+    @media (max-width: 359px) { .neon-wiz-steps { grid-template-columns: repeat(2, 1fr); } }
+    .neon-wiz-step { display: flex; align-items: center; justify-content: center; gap: .25rem; padding: .375rem .25rem; border-radius: .625rem; background: rgba(15, 23, 42, .55); border: 1px solid rgba(148, 163, 184, .28); color: #cbd5e1; font-size: .6875rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .neon-wiz-step.is-active { background: rgba(34, 211, 238, .16); border-color: #22d3ee; color: #ffffff; box-shadow: 0 0 12px rgba(34, 211, 238, .25); }
+    .neon-wiz-step.is-done { background: rgba(56, 189, 248, .12); border-color: rgba(56, 189, 248, .45); color: #bae6fd; }
+    .neon-progress-track { width: 100%; height: .45rem; border-radius: 9999px; background: rgba(148, 163, 184, .25); overflow: hidden; }
+    .neon-progress-fill { height: 100%; background: linear-gradient(90deg, #22d3ee 0%, #3b82f6 65%, #818cf8 100%); box-shadow: 0 0 12px rgba(34, 211, 238, .65); transition: width .28s ease; }
+    .neon-rep-card { border: 1px solid #cbd5e1; border-radius: 1rem; padding: 1rem; background: #f8fafc; transition: border-color .15s ease; }
+    .neon-rep-card:focus-within { border-color: #0284c7; background: #ffffff; }
+    .neon-method-card { text-align: left; padding: 1.25rem; border-radius: 1.125rem; border: 2px solid #cbd5e1; background: #ffffff; transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
+    .neon-method-card:hover { transform: translateY(-2px); border-color: #0284c7; box-shadow: 0 10px 24px -14px rgba(2, 132, 199, .45); }
+    .neon-legal-bar { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 1rem; padding: .875rem 1rem; font-size: .75rem; color: #334155; }
+    .neon-legal-links { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; }
+    .neon-legal-link { display: inline-flex; align-items: center; min-height: 32px; padding: .25rem .125rem; color: #0369a1; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+    .neon-legal-link:hover { color: #0c4a6e; }
+    .neon-draft-badge { display: inline-flex; align-items: center; padding: .125rem .45rem; border-radius: 9999px; background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; font-size: .6875rem; font-weight: 800; }
+    .neon-legal-disclosure { margin-top: .5rem; border-top: 1px solid #e2e8f0; padding-top: .5rem; }
+    .neon-legal-disclosure summary { cursor: pointer; font-weight: 800; color: #0f172a; list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; min-height: 32px; padding: .25rem 0; }
+    .neon-legal-disclosure summary::-webkit-details-marker { display: none; }
+    .neon-legal-disclosure summary::before { content: '▸'; font-size: .75rem; color: #0369a1; }
+    .neon-legal-disclosure[open] summary::before { content: '▾'; }
+    .neon-legal-body { margin-top: .625rem; padding: .75rem; border-radius: .75rem; background: #f8fafc; border: 1px solid #e2e8f0; line-height: 1.6; color: #334155; }
+    .neon-legal-body ul { margin: .375rem 0 0 1.125rem; padding: 0; list-style: disc; }
+    @media (prefers-reduced-motion: reduce) {
+      .neon-card, .neon-method-card, .neon-progress-fill { transition: none !important; transform: none !important; }
+    }
     @media print {
       body * { visibility: hidden !important; }
       #print-area, #print-area * { visibility: visible !important; }
@@ -152,165 +223,239 @@
       <button type="button" class="wf-tab" data-wf="scan">③ 스캔</button>
       <button type="button" class="wf-tab" data-wf="preview">④ 미리보기</button>
     </nav>
-    <!-- ==================== VIEW 0: HOME (2-CHOICE) ==================== -->
-    <section id="view-home" class="py-6 sm:py-12" aria-labelledby="home-title">
-      <div class="max-w-3xl mx-auto space-y-6">
-        <div class="text-center space-y-2">
-          <h1 id="home-title" class="text-2xl sm:text-3xl font-extrabold tracking-tight">내 손글씨 폰트 만들기</h1>
-          <p class="text-sm text-gray-500">새로 시작하거나, 이전에 만든 <b>.jamo.ttf / .jamo.otf</b> 폰트를 올려서 바로 수정하세요.</p>
+    <!-- ==================== VIEW 0: HOME (NEON RENEWAL) ==================== -->
+    <section id="view-home" class="neon-home-wrap py-5 sm:py-9" aria-labelledby="home-title">
+      <div class="max-w-4xl mx-auto space-y-5">
+        <div class="neon-hero">
+          <div class="neon-eyebrow">
+            <span class="neon-eyebrow-dot" aria-hidden="true"></span>
+            <span>11,172자 조합형 한글 폰트 스튜디오</span>
+          </div>
+          <h1 id="home-title" class="neon-hero-title">내 손글씨 폰트 만들기</h1>
+          <p class="neon-hero-desc">새로 시작하거나, 이전에 만든 <b>.jamo.ttf / .jamo.otf</b> 폰트를 올려서 시드·반복 횟수·작성한 글자를 그대로 복원해 이어서 수정하세요.</p>
+          <div class="neon-pills" aria-label="핵심 동작 특성">
+            <span class="neon-pill">태블릿 패드 + 흑백 A4 OMR</span>
+          </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <button id="btn-home-new" class="text-left bg-white border-2 border-gray-200 hover:border-gray-900 rounded-2xl p-6 sm:p-7 shadow-sm transition space-y-3 group">
-            <div class="w-11 h-11 rounded-xl bg-gray-900 text-white font-extrabold flex items-center justify-center text-xl group-hover:scale-105 transition">+</div>
-            <div>
-              <h2 class="text-lg font-extrabold text-gray-900">새로 만들기</h2>
-              <p class="text-xs text-gray-500 mt-1 leading-relaxed">폰트 이름·반복 횟수·랜덤 시드를 정한 뒤 태블릿으로 쓰거나 흑백 A4 PDF를 뽑아 시작해요.</p>
+        <div class="neon-action-grid">
+          <button id="btn-home-new" type="button" class="neon-card neon-card-primary group">
+            <div class="space-y-3">
+              <div class="neon-badge-icon neon-badge-cyan" aria-hidden="true">+</div>
+              <div>
+                <h2 class="text-lg font-extrabold text-gray-900">새로 만들기</h2>
+                <p class="text-xs text-gray-600 mt-1.5 leading-relaxed">폰트 이름·반복 횟수·랜덤 시드를 4단계로 정한 뒤 태블릿으로 쓰거나 흑백 A4 원고지 PDF를 뽑아 시작해요.</p>
+              </div>
             </div>
-            <div class="text-xs font-bold text-gray-900 pt-1">셋업 시작하기 →</div>
+            <div class="neon-cta-row neon-cta-cyan">셋업 시작하기 →</div>
           </button>
 
-          <label class="text-left bg-white border-2 border-gray-200 hover:border-blue-600 rounded-2xl p-6 sm:p-7 shadow-sm transition space-y-3 cursor-pointer group block">
-            <div class="w-11 h-11 rounded-xl bg-blue-600 text-white font-extrabold flex items-center justify-center text-base group-hover:scale-105 transition">.jamo</div>
-            <div>
-              <h2 class="text-lg font-extrabold text-gray-900">.jamo 폰트 불러와서 수정</h2>
-              <p class="text-xs text-gray-500 mt-1 leading-relaxed">파일 이름에 <b>.jamo.</b>가 들어간 폰트(<code>이름.jamo.ttf</code> · <code>이름.jamo.otf</code>)를 올리면 시드·횟수·쓴 글자를 그대로 복원해 수정할 수 있어요.</p>
+          <label class="neon-card neon-card-secondary cursor-pointer group">
+            <div class="space-y-3">
+              <div class="neon-badge-icon neon-badge-indigo" aria-hidden="true">.jamo</div>
+              <div>
+                <h2 class="text-lg font-extrabold text-gray-900">.jamo 폰트 불러와서 수정</h2>
+                <p class="text-xs text-gray-600 mt-1.5 leading-relaxed">파일 이름에 <b>.jamo.</b>가 들어간 폰트(<code>이름.jamo.ttf</code> · <code>이름.jamo.otf</code>)를 올리면 시드·횟수·쓴 글자를 그대로 복원해 수정할 수 있어요.</p>
+              </div>
             </div>
-            <div class="text-xs font-bold text-blue-600 pt-1">.jamo 폰트 파일 선택 →</div>
-            <input id="input-import-font-home" type="file" accept=".ttf,.otf" class="hidden" />
+            <div class="neon-cta-row neon-cta-indigo">.jamo 폰트 파일 선택 →</div>
+            <input id="input-import-font-home" type="file" accept=".ttf,.otf" class="sr-only" />
           </label>
         </div>
 
+        <ol class="neon-flow-strip" aria-label="4단계 초기 설정 흐름 안내">
+          <li class="neon-flow-item">
+            <div class="neon-flow-num">STEP 01</div>
+            <div class="neon-flow-label">폰트 이름</div>
+            <div class="neon-flow-sub">내보내기 파일명 지정</div>
+          </li>
+          <li class="neon-flow-item">
+            <div class="neon-flow-num">STEP 02</div>
+            <div class="neon-flow-label">반복 횟수</div>
+            <div class="neon-flow-sub">한·영·특 1~5회 선택</div>
+          </li>
+          <li class="neon-flow-item">
+            <div class="neon-flow-num">STEP 03</div>
+            <div class="neon-flow-label">랜덤 시드 · QR</div>
+            <div class="neon-flow-sub">160음절·복원 링크 확인</div>
+          </li>
+          <li class="neon-flow-item">
+            <div class="neon-flow-num">STEP 04</div>
+            <div class="neon-flow-label">입력 방식</div>
+            <div class="neon-flow-sub">태블릿 패드 또는 A4 PDF</div>
+          </li>
+        </ol>
+
         <!-- JAMO-18 (v5.11): 최근 프로젝트 — 홈으로 돌아와도 하던 작업을 이어서 열 수 있다 (프로젝트가 없으면 숨김) -->
-        <div id="home-recent" class="hidden space-y-2">
-          <h2 class="text-sm font-extrabold text-gray-800">최근 프로젝트 — 이어서 작업하기</h2>
+        <div id="home-recent" class="hidden neon-recent-shell space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-extrabold text-gray-900">최근 프로젝트 — 이어서 작업하기</h2>
+          </div>
           <div id="home-recent-list" class="space-y-2"></div>
         </div>
+
+        <!-- 법적·오픈소스 고지 및 초안 안내 (실존 라이선스 문서 연결 · 미확정 문서는 초안 표기) -->
+        <aside class="neon-legal-bar" aria-label="오픈소스 라이선스 및 법적 고지 안내">
+          <div class="neon-legal-links">
+            <span class="font-extrabold text-gray-900">오픈소스 · 고지</span>
+            <a class="neon-legal-link" href="./vendor/LICENSES.md" target="_blank" rel="noopener">오픈소스 라이선스 요약 (vendor/LICENSES.md)</a>
+            <a class="neon-legal-link" href="./vendor/LICENSE-qrcode-generator-MIT.txt" target="_blank" rel="noopener">qrcode-generator (MIT)</a>
+            <a class="neon-legal-link" href="./vendor/LICENSE-jsQR-Apache-2.0.txt" target="_blank" rel="noopener">jsQR (Apache-2.0)</a>
+            <a class="neon-legal-link" href="./vendor/LICENSE-jspdf-MIT.txt" target="_blank" rel="noopener">jsPDF (MIT)</a>
+            <a class="neon-legal-link" href="./vendor/LICENSE-Inter-OFL-1.1.txt" target="_blank" rel="noopener">Inter (OFL-1.1)</a>
+          </div>
+          <details class="neon-legal-disclosure">
+            <summary>
+              <span>이용약관 · 개인정보처리방침 · 운영자 고지</span>
+              <span class="neon-draft-badge">문서 미확인 · 검토 필요</span>
+            </summary>
+            <div class="neon-legal-body">
+              <p><b>안내:</b> 이용약관, 개인정보처리방침, 운영자·문의처 고지의 실제 문서를 확인하지 못했습니다. 문서 확인과 전문가 검토가 필요합니다.</p>
+            </div>
+          </details>
+        </aside>
       </div>
     </section>
 
-    <!-- ==================== VIEW 1: STEP-BY-STEP SETUP WIZARD ==================== -->
-    <section id="view-setup" class="hidden space-y-5">
-      <div class="max-w-3xl mx-auto bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
-        <!-- Wizard Progress Bar -->
-        <div class="bg-gray-50 border-b border-gray-200 px-5 py-4">
-          <div class="flex items-center justify-between gap-2 text-xs font-bold text-gray-500 mb-2">
-            <span id="wiz-step-label" class="min-w-0">1 / 4단계 · 폰트 이름 정하기</span>
-            <button id="btn-wiz-home" class="text-gray-600 hover:text-gray-900 underline whitespace-nowrap py-1.5 px-1 -my-1.5 -mr-1 rounded">홈으로 나가기 (자동 저장)</button>
+    <!-- ==================== VIEW 1: STEP-BY-STEP SETUP WIZARD (NEON RENEWAL) ==================== -->
+    <section id="view-setup" class="hidden neon-setup-wrap space-y-4" aria-label="폰트 초기 설정 4단계">
+      <div class="max-w-4xl mx-auto space-y-4">
+        <div class="neon-wizard-shell">
+          <!-- Wizard Progress Bar -->
+          <div class="neon-wizard-head">
+            <div class="neon-wiz-top">
+              <span id="wiz-step-label" class="neon-wiz-label">1 / 4단계 · 폰트 이름 정하기</span>
+              <button id="btn-wiz-home" type="button" class="neon-wiz-home-btn">홈으로 나가기</button>
+            </div>
+            <div class="neon-wiz-steps" aria-hidden="true">
+              <span class="neon-wiz-step is-active" data-wiz-dot="1">1. 이름</span>
+              <span class="neon-wiz-step" data-wiz-dot="2">2. 반복</span>
+              <span class="neon-wiz-step" data-wiz-dot="3">3. 시드·QR</span>
+              <span class="neon-wiz-step" data-wiz-dot="4">4. 입력</span>
+            </div>
+            <div class="neon-progress-track">
+              <div id="wiz-progress-bar" class="neon-progress-fill" style="width:25%"></div>
+            </div>
           </div>
-          <div class="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
-            <div id="wiz-progress-bar" class="h-full bg-blue-600 transition-all duration-300" style="width:25%"></div>
+
+          <!-- Step Panels -->
+          <div class="p-5 sm:p-8 min-h-[340px] flex flex-col justify-between gap-6">
+            <!-- Step 1: Unique Font Name -->
+            <div id="wiz-panel-1" class="space-y-4">
+              <div>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-gray-900">어떤 이름으로 폰트를 만들까요?</h2>
+                <p class="text-sm text-gray-600 mt-1">다운로드 시 <b>이름.jamo.ttf</b> 또는 <b>이름.jamo.otf</b>로 저장돼요.</p>
+              </div>
+              <label class="block pt-2">
+                <span class="text-xs font-bold text-gray-700">폰트 이름 (최대 24자)</span>
+                <input id="setup-font-name" type="text" maxlength="24" placeholder="예: JiwhoHand2026" autocomplete="off" aria-describedby="wiz-name-error" aria-invalid="false" class="mt-1.5 w-full px-4 py-3.5 rounded-xl border-2 border-gray-300 text-base font-bold focus:outline-none focus:border-blue-600" />
+              </label>
+              <p id="wiz-name-error" role="alert" aria-live="assertive" class="text-xs font-bold text-red-600 min-h-[18px]"></p>
+            </div>
+
+            <!-- Step 2: Repetition Counts -->
+            <div id="wiz-panel-2" class="hidden space-y-5">
+              <div>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-gray-900">각 섹션을 몇 번씩 쓸까요?</h2>
+                <p class="text-sm text-gray-600 mt-1">A4 용지 1장은 <b>80칸(8×10) 고정</b>이고, 남는 칸은 미련 없이 비워둬요. 한·영·특은 무조건 페이지 넘김!</p>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="neon-rep-card">
+                  <div class="flex items-center justify-between">
+                    <span class="text-sm font-bold text-gray-800">한글 (KO)</span>
+                    <span id="val-ko-reps" class="text-sm font-extrabold text-blue-600">1회</span>
+                  </div>
+                  <input id="setup-ko-reps" type="range" min="1" max="5" value="1" aria-label="한글 반복 횟수 (1~5회)" aria-describedby="val-ko-reps" class="w-full mt-2 accent-blue-600" />
+                  <p class="text-[11px] text-gray-600 mt-1">160음절(2장) + 단독51(1장)</p>
+                </div>
+                <div class="neon-rep-card">
+                  <div class="flex items-center justify-between">
+                    <span class="text-sm font-bold text-gray-800">영어 (EN)</span>
+                    <span id="val-en-reps" class="text-sm font-extrabold text-blue-600">1회</span>
+                  </div>
+                  <input id="setup-en-reps" type="range" min="1" max="5" value="1" aria-label="영어 반복 횟수 (1~5회)" aria-describedby="val-en-reps" class="w-full mt-2 accent-blue-600" />
+                  <p class="text-[11px] text-gray-600 mt-1">52자 (1장 · 28칸 빈칸)</p>
+                </div>
+                <div class="neon-rep-card">
+                  <div class="flex items-center justify-between">
+                    <span class="text-sm font-bold text-gray-800">특수기호 (SP)</span>
+                    <span id="val-sp-reps" class="text-sm font-extrabold text-blue-600">1회</span>
+                  </div>
+                  <input id="setup-sp-reps" type="range" min="1" max="5" value="1" aria-label="특수기호 반복 횟수 (1~5회)" aria-describedby="val-sp-reps" class="w-full mt-2 accent-blue-600" />
+                  <p class="text-[11px] text-gray-600 mt-1">숫자10+기호44 (1장 · 26칸 빈칸)</p>
+                </div>
+              </div>
+              <div id="setup-plan-breakdown" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-gray-700"></div>
+            </div>
+
+            <!-- Step 3: Random Seed & QR Preview -->
+            <div id="wiz-panel-3" class="hidden space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-xl sm:text-2xl font-extrabold text-gray-900">랜덤 시드 번호 확인</h2>
+                  <p class="text-sm text-gray-600 mt-1">이 번호 하나로 한글 160음절(중복 없음)과 QR 복원 링크가 결정돼요.</p>
+                </div>
+                <span id="setup-total-pages-badge" class="px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-extrabold">총 6쪽</span>
+              </div>
+              <div class="flex gap-2">
+                <input id="setup-seed" type="number" min="0" max="999999" value="84921" aria-label="랜덤 시드 번호 (0~999999)" class="flex-1 px-4 py-2.5 rounded-xl border border-gray-300 text-sm font-mono font-bold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                <button id="btn-random-seed" type="button" class="px-4 py-2.5 rounded-xl bg-gray-900 text-white text-xs font-bold hover:bg-gray-800 whitespace-nowrap transition">새 시드 뽑기</button>
+              </div>
+              <div class="flex flex-col sm:flex-row items-center gap-4 bg-gray-50 border border-gray-200 rounded-xl p-4">
+                <canvas id="setup-cover-qr" width="220" height="220" role="img" aria-label="표지 QR 복원 링크 코드" class="qr-crisp border border-gray-200 rounded-xl bg-white shrink-0 w-[200px] h-[200px] sm:w-[220px] sm:h-[220px]"></canvas>
+                <div class="w-full min-w-0 space-y-2 text-[11px]">
+                  <div><span class="font-bold text-gray-600">표지 QR URL</span><div id="setup-cover-url" class="font-mono bg-white border border-gray-200 rounded-lg p-1.5 break-all text-gray-700 mt-0.5"></div></div>
+                  <div><span class="font-bold text-gray-600">연습지 QR 예시 (8바이트 압축)</span><div id="setup-page-token" class="font-mono bg-white border border-gray-200 rounded-lg p-1.5 break-all text-gray-900 font-bold mt-0.5"></div></div>
+                  <div class="flex flex-wrap gap-2">
+                    <button id="btn-copy-seed-url" type="button" class="px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 font-bold whitespace-nowrap">링크 복사</button>
+                    <button id="btn-test-decode" type="button" class="px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 font-bold whitespace-nowrap">복호화 검증</button>
+                  </div>
+                </div>
+              </div>
+              <div id="setup-ko-preview" class="text-[11px] leading-5 font-medium bg-gray-50 border border-gray-200 rounded-xl p-3 max-h-28 overflow-y-auto scrollbar-thin tracking-wider"></div>
+            </div>
+
+            <!-- Step 4: Choose Method (Tablet vs PDF) -->
+            <div id="wiz-panel-4" class="hidden space-y-5">
+              <div>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-gray-900">어떻게 글자를 입력할까요?</h2>
+                <p class="text-sm text-gray-600 mt-1">원하는 입력 방식을 선택하세요.</p>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <button id="btn-start-tablet" type="button" class="neon-method-card space-y-2">
+                  <div class="text-base font-extrabold text-gray-900">태블릿 · 마우스로 쓰기</div>
+                  <p class="text-xs text-gray-600 leading-relaxed">화면 패드에서 자모·영문·특수기호를 그려요.</p>
+                  <div class="neon-cta-row neon-cta-cyan">바로 입력창 열기 →</div>
+                </button>
+                <button id="btn-start-pdf" type="button" class="neon-method-card space-y-2">
+                  <div class="text-base font-extrabold text-gray-900">종이 (흑백 A4 PDF)</div>
+                  <p class="text-xs text-gray-600 leading-relaxed">80칸 고정 흑백 원고지 PDF를 뽑아서 펜으로 쓰고, 막 찍은 사진들을 QR로 자동 정렬 스캔해요.</p>
+                  <div class="neon-cta-row neon-cta-indigo">PDF 생성기 열기 →</div>
+                </button>
+              </div>
+              <div class="border-t border-gray-100 pt-3 flex flex-wrap gap-2 text-xs">
+                <button id="btn-apply-preset" type="button" class="px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 font-semibold">기본 손글씨 프리셋 채우기</button>
+                <label class="px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 font-semibold cursor-pointer">
+                  기존 .jamo 폰트 불러오기
+                  <input id="input-import-font-top" type="file" accept=".ttf,.otf" class="sr-only" />
+                </label>
+              </div>
+            </div>
+
+            <!-- Wizard Footer Navigation -->
+            <div class="flex items-center justify-between pt-4 border-t border-gray-100">
+              <button id="btn-wiz-prev" type="button" class="px-4 py-2.5 rounded-xl border border-gray-200 text-xs font-bold hover:bg-gray-50">← 이전 단계</button>
+              <button id="btn-wiz-next" type="button" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">다음 단계 →</button>
+            </div>
           </div>
         </div>
 
-        <!-- Step Panels -->
-        <div class="p-6 sm:p-8 min-h-[340px] flex flex-col justify-between gap-6">
-          <!-- Step 1: Unique Font Name -->
-          <div id="wiz-panel-1" class="space-y-4">
-            <div>
-              <h2 class="text-xl sm:text-2xl font-extrabold">어떤 이름으로 폰트를 만들까요?</h2>
-              <p class="text-sm text-gray-500 mt-1">다운로드 시 <b>이름.jamo.ttf</b> 또는 <b>이름.jamo.otf</b>로 저장돼요.</p>
-            </div>
-            <label class="block pt-2">
-              <span class="text-xs font-bold text-gray-700">폰트 이름</span>
-              <input id="setup-font-name" type="text" maxlength="24" placeholder="예: JiwhoHand2026" autocomplete="off" aria-describedby="wiz-name-error" aria-invalid="false" class="mt-1.5 w-full px-4 py-3.5 rounded-xl border-2 border-gray-300 text-base font-bold focus:outline-none focus:border-blue-600" />
-            </label>
-            <p id="wiz-name-error" role="alert" aria-live="assertive" class="text-xs font-bold text-red-600 min-h-[18px]"></p>
-          </div>
-
-          <!-- Step 2: Repetition Counts -->
-          <div id="wiz-panel-2" class="hidden space-y-5">
-            <div>
-              <h2 class="text-xl sm:text-2xl font-extrabold">각 섹션을 몇 번씩 쓸까요?</h2>
-              <p class="text-sm text-gray-500 mt-1">A4 용지 1장은 <b>80칸(8×10) 고정</b>이고, 남는 칸은 미련 없이 비워둬요. 한·영·특은 무조건 페이지 넘김!</p>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div class="border border-gray-200 rounded-xl p-4 bg-gray-50/70">
-                <div class="flex items-center justify-between">
-                  <span class="text-sm font-bold text-gray-800">한글 (KO)</span>
-                  <span id="val-ko-reps" class="text-sm font-extrabold text-blue-600">1회</span>
-                </div>
-                <input id="setup-ko-reps" type="range" min="1" max="5" value="1" aria-label="한글 반복 횟수 (1~5회)" aria-describedby="val-ko-reps" class="w-full mt-2 accent-blue-600" />
-                <p class="text-[11px] text-gray-500 mt-1">160음절(2장) + 단독51(1장)</p>
-              </div>
-              <div class="border border-gray-200 rounded-xl p-4 bg-gray-50/70">
-                <div class="flex items-center justify-between">
-                  <span class="text-sm font-bold text-gray-800">영어 (EN)</span>
-                  <span id="val-en-reps" class="text-sm font-extrabold text-blue-600">1회</span>
-                </div>
-                <input id="setup-en-reps" type="range" min="1" max="5" value="1" aria-label="영어 반복 횟수 (1~5회)" aria-describedby="val-en-reps" class="w-full mt-2 accent-blue-600" />
-                <p class="text-[11px] text-gray-500 mt-1">52자 (1장 · 28칸 빈칸)</p>
-              </div>
-              <div class="border border-gray-200 rounded-xl p-4 bg-gray-50/70">
-                <div class="flex items-center justify-between">
-                  <span class="text-sm font-bold text-gray-800">특수기호 (SP)</span>
-                  <span id="val-sp-reps" class="text-sm font-extrabold text-blue-600">1회</span>
-                </div>
-                <input id="setup-sp-reps" type="range" min="1" max="5" value="1" aria-label="특수기호 반복 횟수 (1~5회)" aria-describedby="val-sp-reps" class="w-full mt-2 accent-blue-600" />
-                <p class="text-[11px] text-gray-500 mt-1">숫자10+기호44 (1장 · 26칸 빈칸)</p>
-              </div>
-            </div>
-            <div id="setup-plan-breakdown" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-gray-700"></div>
-          </div>
-
-          <!-- Step 3: Random Seed & QR Preview -->
-          <div id="wiz-panel-3" class="hidden space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 class="text-xl sm:text-2xl font-extrabold">랜덤 시드 번호 확인</h2>
-                <p class="text-sm text-gray-500 mt-1">이 번호 하나로 한글 160음절(중복 없음)과 QR 복원 링크가 결정돼요.</p>
-              </div>
-              <span id="setup-total-pages-badge" class="px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-extrabold">총 6쪽</span>
-            </div>
-            <div class="flex gap-2">
-              <input id="setup-seed" type="number" min="0" max="999999" value="84921" aria-label="랜덤 시드 번호 (0~999999)" class="flex-1 px-4 py-2.5 rounded-xl border border-gray-300 text-sm font-mono font-bold focus:outline-none focus:ring-2 focus:ring-blue-500" />
-              <button id="btn-random-seed" class="px-4 py-2.5 rounded-xl bg-gray-900 text-white text-xs font-bold hover:bg-gray-800 whitespace-nowrap transition">새 시드 뽑기</button>
-            </div>
-            <div class="flex flex-col sm:flex-row items-center gap-4 bg-gray-50 border border-gray-200 rounded-xl p-4">
-              <canvas id="setup-cover-qr" width="220" height="220" role="img" aria-label="표지 QR 복원 링크 코드" class="qr-crisp border border-gray-200 rounded-xl bg-white shrink-0 w-[200px] h-[200px] sm:w-[220px] sm:h-[220px]"></canvas>
-              <div class="w-full min-w-0 space-y-2 text-[11px]">
-                <div><span class="font-bold text-gray-500">표지 QR URL</span><div id="setup-cover-url" class="font-mono bg-white border border-gray-200 rounded-lg p-1.5 break-all text-gray-700 mt-0.5"></div></div>
-                <div><span class="font-bold text-gray-500">연습지 QR 예시 (8바이트 압축)</span><div id="setup-page-token" class="font-mono bg-white border border-gray-200 rounded-lg p-1.5 break-all text-gray-900 font-bold mt-0.5"></div></div>
-                <div class="flex gap-2">
-                  <button id="btn-copy-seed-url" class="px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 font-bold whitespace-nowrap">링크 복사</button>
-                  <button id="btn-test-decode" class="px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 font-bold whitespace-nowrap">복호화 검증</button>
-                </div>
-              </div>
-            </div>
-            <div id="setup-ko-preview" class="text-[11px] leading-5 font-medium bg-gray-50 border border-gray-200 rounded-xl p-3 max-h-28 overflow-y-auto scrollbar-thin tracking-wider"></div>
-          </div>
-
-          <!-- Step 4: Choose Method (Tablet vs PDF) -->
-          <div id="wiz-panel-4" class="hidden space-y-5">
-            <div>
-              <h2 class="text-xl sm:text-2xl font-extrabold">어떻게 글자를 입력할까요?</h2>
-              <p class="text-sm text-gray-500 mt-1">지금 고른 방식은 프로젝트에 기억돼서, 나중에 다시 켜도 바로 그 화면부터 열려요.</p>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <button id="btn-start-tablet" class="text-left p-5 rounded-2xl border-2 border-gray-200 hover:border-blue-600 hover:bg-blue-50/40 transition space-y-2">
-                <div class="text-base font-extrabold text-gray-900">태블릿 · 마우스로 쓰기</div>
-                <p class="text-xs text-gray-500">화면 패드에서 바로 자모·영문·특수기호를 그려요. 한 획마다 로컬에 자동 저장됩니다.</p>
-                <div class="text-xs font-bold text-blue-600 pt-1">바로 입력창 열기 →</div>
-              </button>
-              <button id="btn-start-pdf" class="text-left p-5 rounded-2xl border-2 border-gray-200 hover:border-gray-900 hover:bg-gray-50 transition space-y-2">
-                <div class="text-base font-extrabold text-gray-900">종이 (흑백 A4 PDF)</div>
-                <p class="text-xs text-gray-500">80칸 고정 흑백 원고지 PDF를 뽑아서 펜으로 쓰고, 막 찍은 사진들을 QR로 자동 정렬 스캔해요.</p>
-                <div class="text-xs font-bold text-gray-900 pt-1">PDF 생성기 열기 →</div>
-              </button>
-            </div>
-            <div class="border-t border-gray-100 pt-3 flex flex-wrap gap-2 text-xs">
-              <button id="btn-apply-preset" class="px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 font-semibold">기본 손글씨 프리셋 채우기</button>
-              <label class="px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 font-semibold cursor-pointer">
-                기존 .jamo 폰트 불러오기
-                <input id="input-import-font-top" type="file" accept=".ttf,.otf" class="hidden" />
-              </label>
-            </div>
-          </div>
-
-          <!-- Wizard Footer Navigation -->
-          <div class="flex items-center justify-between pt-4 border-t border-gray-100">
-            <button id="btn-wiz-prev" class="px-4 py-2.5 rounded-xl border border-gray-200 text-xs font-bold hover:bg-gray-50">← 이전 단계</button>
-            <button id="btn-wiz-next" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">다음 단계 →</button>
+        <div class="neon-legal-bar" aria-label="설정 화면 오픈소스 및 초안 고지">
+          <div class="neon-legal-links">
+            <a class="neon-legal-link" href="./vendor/LICENSES.md" target="_blank" rel="noopener">오픈소스 라이선스 (vendor/LICENSES.md)</a>
+            <span class="text-gray-500">·</span>
+            <span>이용약관 · 개인정보처리방침 · 운영자 고지:</span>
+            <span class="neon-draft-badge">문서 미확인 · 검토 필요</span>
           </div>
         </div>
       </div>
@@ -4265,6 +4410,11 @@ Hello World! 0123456789 ~!@#$%^&*()_+</textarea>
       const titles = ['1 / 4단계 · 폰트 이름 정하기', '2 / 4단계 · 반복 횟수 설정', '3 / 4단계 · 랜덤 시드 & QR 확인', '4 / 4단계 · 입력 방식 선택'];
       document.getElementById('wiz-step-label').textContent = titles[step - 1];
       document.getElementById('wiz-progress-bar').style.width = `${step * 25}%`;
+      document.querySelectorAll('[data-wiz-dot]').forEach((el) => {
+        const n = Number(el.getAttribute('data-wiz-dot'));
+        el.classList.toggle('is-active', n === step);
+        el.classList.toggle('is-done', n < step);
+      });
       for (let i = 1; i <= 4; i++) {
         document.getElementById('wiz-panel-' + i).classList.toggle('hidden', i !== step);
       }
